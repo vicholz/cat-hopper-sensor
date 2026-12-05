@@ -1,0 +1,17 @@
+# Example only. Paste into Home Assistant (Settings → Automations) and
+# point the notify service at your phone. Entity ids follow the ESPHome
+# device name `cat-hopper`; confirm them under Developer tools → States.
+
+alias: Cat hopper is empty
+description: Notify when the hopper empty sensor stays on.
+mode: single
+trigger:
+  - platform: state
+    entity_id: binary_sensor.cat_hopper_empty
+    to: "on"
+    for: "00:01:00"
+action:
+  - action: notify.notify
+    data:
+      title: Cat hopper empty
+      message: The food hopper reads empty. Fill is {{ states('sensor.cat_hopper_fill') }}%.
