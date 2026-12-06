@@ -1,0 +1,238 @@
+# Cat hopper level sensor
+# ESP32-C3 Super Mini + VL53L0X (GY-VL53L0XV2), USB-C powered.
+# Validated with `esphome config` against ESPHome 2026.11.2.
+#
+# Pins (see docs/wiring.md):
+#   SDA GPIO6, SCL GPIO7. Not GPIO8 or GPIO9 — those are strapping pins,
+#   and GPIO8 is the onboard blue LED.
+#   VL53L0X VIN -> 3V3, GND -> G. XSHUT and GPIO1 left open.
+
+substitutions:
+  device_name: cat-hopper
+  friendly_name: Cat hopper
+  # Starting guesses only. Calibrate the number entities below on the real hopper.
+  empty_distance_mm: "280"
+  full_distance_mm: "45"
+  low_percent: "20"
+  empty_percent: "8"
+  hysteresis_percent: "8"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2025.11.0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: esp32c3
+  flash_size: 4MB
+  # Super Mini clones often fail to boot if flashed QIO. DIO matches the
+  # modules that actually ship on these boards.
+  flash_mode: dio
+  framework:
+    type: arduino
+
+logger:
+  level: INFO
+  hardware_uart: USB_SERIAL_JTAG
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: NONE
+  reboot_timeout: 15min
+  ap:
+    ssid: "${device_name}-setup"
+    password: !secret ap_password
+
+captive_portal:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Onboard blue LED, GPIO8, active-low. Blinks while a warning is active
+# and stays on while an error is active. Do not move I2C onto this pin.
+status_led:
+  pin:
+    number: GPIO8
+    inverted: true
+
+i2c:
+  sda: GPIO6
+  scl: GPIO7
+  frequency: 400kHz
+  scan: true
+
+sensor:
+  - platform: vl53l0x
+    id: distance_m
+    name: "Distance raw"
+    internal: true
+    address: 0x29
+    update_interval: 5s
+    # Hopper interiors are dark and the empty reading is the long one.
+    # Long-range mode lowers the signal threshold so a dim kibble return
+    # still produces a distance. Turn it off if the near/full reading is noisy.
+    long_range: true
+    timing_budget: 100ms
+    timeout: 200ms
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+          send_first_at: 1
+      - sliding_window_moving_average:
+          window_size: 3
+          send_every: 1
+          send_first_at: 1
+
+  - platform: template
+    id: distance_mm
+    name: "Distance"
+    unit_of_measurement: mm
+    accuracy_decimals: 0
+    icon: mdi:arrow-expand-vertical
+    update_interval: 5s
+    lambda: |-
+      if (isnan(id(distance_m).state)) return NAN;
+      return id(distance_m).state * 1000.0;
+
+  - platform: template
+    id: fill
+    name: "Fill"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    icon: mdi:cup
+    update_interval: 5s
+    lambda: |-
+      if (isnan(id(distance_mm).state)) return NAN;
+      const float empty_mm = id(empty_distance).state;
+      const float full_mm = id(full_distance).state;
+      if (isnan(empty_mm) || isnan(full_mm)) return NAN;
+      if (empty_mm - full_mm < 10.0f) return NAN;
+      float pct = (empty_mm - id(distance_mm).state) / (empty_mm - full_mm) * 100.0f;
+      if (pct < 0.0f) pct = 0.0f;
+      if (pct > 100.0f) pct = 100.0f;
+      return pct;
+
+# Live calibration. Initial values come from the substitutions above.
+# restore_value keeps a calibration across reboots without reflashing.
+number:
+  - platform: template
+    id: empty_distance
+    name: "Empty distance"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: mm
+    mode: box
+    min_value: 30
+    max_value: 2000
+    step: 1
+    initial_value: ${empty_distance_mm}
+
+  - platform: template
+    id: full_distance
+    name: "Full distance"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: mm
+    mode: box
+    min_value: 10
+    max_value: 800
+    step: 1
+    initial_value: ${full_distance_mm}
+
+  - platform: template
+    id: low_threshold
+    name: "Low threshold"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+    mode: box
+    min_value: 5
+    max_value: 80
+    step: 1
+    initial_value: ${low_percent}
+
+  - platform: template
+    id: empty_threshold
+    name: "Empty threshold"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+    mode: box
+    min_value: 0
+    max_value: 50
+    step: 1
+    initial_value: ${empty_percent}
+
+  - platform: template
+    id: hysteresis
+    name: "Threshold hysteresis"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+    mode: box
+    min_value: 2
+    max_value: 30
+    step: 1
+    initial_value: ${hysteresis_percent}
+
+binary_sensor:
+  - platform: template
+    id: hopper_empty
+    name: "Empty"
+    device_class: problem
+    # Time debounce on top of the percent hysteresis. A cat's head in the
+    # beam, or one missed return, should not notify.
+    filters:
+      - delayed_on: 45s
+      - delayed_off: 30s
+    lambda: |-
+      static bool latched = false;
+      static bool have_sample = false;
+      if (isnan(id(empty_threshold).state) || isnan(id(hysteresis).state)) return {};
+      const float on_below = id(empty_threshold).state;
+      const float off_above = on_below + id(hysteresis).state;
+      const bool reading = !isnan(id(fill).state);
+      if (reading) have_sample = true;
+      // Before the first real sample, stay unknown so boot does not alert.
+      if (!have_sample) return {};
+      // A sustained out-of-range (no return) counts as empty: the bottom is
+      // farther than the sensor can see, or the window is blocked.
+      const bool far = !reading;
+      const float level = far ? 0.0f : id(fill).state;
+      if (!latched && (far || level <= on_below)) latched = true;
+      else if (latched && !far && level >= off_above) latched = false;
+      return latched;
+
+  - platform: template
+    id: hopper_low
+    name: "Low"
+    filters:
+      - delayed_on: 45s
+      - delayed_off: 30s
+    lambda: |-
+      static bool latched = false;
+      static bool have_sample = false;
+      if (isnan(id(low_threshold).state) || isnan(id(hysteresis).state)) return {};
+      const float on_below = id(low_threshold).state;
+      const float off_above = on_below + id(hysteresis).state;
+      const bool reading = !isnan(id(fill).state);
+      if (reading) have_sample = true;
+      if (!have_sample) return {};
+      const bool far = !reading;
+      const float level = far ? 0.0f : id(fill).state;
+      if (!latched && (far || level <= on_below)) latched = true;
+      else if (latched && !far && level >= off_above) latched = false;
+      return latched;
