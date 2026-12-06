@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 SCAD=hardware/cat-hopper-case.scad
 mkdir -p hardware/stl hardware/preview
 
-for part in case_a case_b case_c cover_a cover_b cover_c test_lid; do
+for part in case cover nut test_lid; do
   openscad -o "hardware/stl/${part}.stl" -D "part=\"${part}\"" "$SCAD"
 done
 
@@ -19,15 +19,10 @@ shot() {
     -D "part=\"${part}\"" "$SCAD"
 }
 
-shot case_a case-a-iso.png "0,0,0,55,0,25,0"
-shot case_a case-a-top.png "0,0,0,0,0,0,0"
-shot case_a case-a-bottom.png "0,0,0,180,0,0,0"
-shot section_a case-a-section.png "0,0,0,80,0,90,0"
-shot case_b case-b-iso.png "0,0,0,55,0,25,0"
-shot section_b case-b-section.png "0,0,0,75,0,80,0"
-shot case_c case-c-iso.png "0,0,0,55,0,35,0"
-shot section_c case-c-section.png "0,0,0,70,0,20,0"
-shot cover_a cover-a.png "0,0,0,58,0,28,0"
-shot cover_b cover-b.png "0,0,0,58,0,28,0"
-shot cover_c cover-c.png "0,0,0,58,0,28,0"
+shot case case-iso.png "0,0,0,58,0,28,0"
+shot case case-bottom.png "0,0,0,180,0,0,0"
+shot case case-usb.png "0,0,0,8,0,270,0"
+shot section case-section.png "0,0,0,88,0,0,0"
+shot cover cover.png "0,0,0,55,0,25,0"
+shot nut nut.png "0,0,0,60,0,30,0"
 shot test_lid test-lid.png "0,0,0,55,0,25,0"

@@ -47,7 +47,7 @@ GPIO6 and GPIO7 were chosen because the Arduino core's default I²C pins on this
 
 ## Wire length
 
-Cut four 60 mm leads. All three cases keep the boards within about 40 mm of each other, and 60 mm leaves a small loop so the cover can come off without tugging a pad. 28 AWG silicone is easy to tuck into the wire channel. There is no reason to go past about 150 mm; 400 kHz I²C on these pull-ups gets marginal on a long floppy lead, and nothing in this case needs it.
+Cut four 60 mm leads. The two boards sit about 2.5 mm apart, and 60 mm leaves a loop so the screwed cover can come off without tugging a pad. 28 AWG silicone is easy to tuck into the wire channel. There is no reason to go past about 150 mm; 400 kHz I²C on these pull-ups gets marginal on a long floppy lead, and nothing in this case needs it.
 
 Solder the sensor leads on the back of the module (the side that faces up, away from the hopper) and trim every tail flush on the sensor face. A tail sticking down lands in the aperture. Do not install the 6-pin header. It is meant to point out of the sensor face, which is the face that sits against the aperture floor.
 

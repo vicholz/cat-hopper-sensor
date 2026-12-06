@@ -1,141 +1,141 @@
-// Cat hopper level sensor — printable case
-// CC0 1.0 — see LICENSE
+// Cat hopper level sensor — one printed case.
+// CC0 1.0. The thread sweep below is original, not copied from a threaded-rod library.
 //
-// Variants (Customizer, or: openscad -D 'part="case_a"' -o case_a.stl)
-//   case_a / cover_a   Side USB. ESP32 stacked flat above the sensor.
-//   case_b / cover_b   Top USB. ESP32 stands vertically beside the sensor.
-//   case_c / cover_c   Side USB, low profile. Boards side by side.
-//   test_lid           Plate with the lid hole, to test the snap now.
-//   preview_*          Colored views for the README (not for printing).
+// Parts (openscad -D 'part="case"' -o case.stl thisfile.scad):
+//   case       body, side USB-C, sensor at the bottom, threaded pipe
+//   cover      screws on with four M2.5 self-tappers (no snaps)
+//   nut        5 mm hex nut for the pipe
+//   test_lid   flat plate with the lid hole
+//   section    case cut on Y=0, for checking the bore and the USB opening
 //
-// Cases export plug-down. Covers export plate-down. No supports.
-//
-// WHEN THE HOPPER LID IS KNOWN, change the Lid interface block and re-export
-// the case plus test_lid:
-//   lid_hole_shape, lid_hole_d (or lid_hole_x / lid_hole_y), lid_thickness,
-//   plug_protrusion, tol.
+// Print the case pipe-down, the cover outer-face down, the nut and the
+// test lid flat. No supports.
 
-/* [Lid interface — edit these when the hopper lid is specified] */
-lid_thickness = 3.0; // [1:0.2:15]
-lid_hole_shape = "round"; // [round, rect]
-lid_hole_d = 18.0; // [12:0.2:40]
-lid_hole_x = 28.0; // [14:0.2:50]
-lid_hole_y = 16.0; // [12:0.2:40]
-plug_protrusion = 3.2; // [1:0.2:12]
+/* [Clearance] */
+tol = 0.30; // [0.1:0.05:0.8]
 
-/* [Printer clearance] */
-// Added to board pockets (total) and subtracted from the plug vs the hole.
-tol = 0.30; // [0.10:0.05:0.80]
+/* [Pipe and thread] */
+pipe_od = 25;          // external crest diameter, mm
+pipe_len = 10;         // protrusion below the case bottom, mm
+pipe_bore = 18;        // clear bore the sensor looks through, mm
+thread_pitch = 2.0;    // [1:0.25:3]
+// Radial gap added to the NUT only, so the 25 mm crests still measure 25 mm
+// and the printed nut is the loose part. Raise this if the nut is tight.
+thread_clearance = 0.25; // [0.1:0.05:0.6]
+// Extra diameter of the hole in the lid, beyond pipe_od, so the crests pass through.
+lid_hole_clearance = 0.8; // [0.3:0.1:2]
+nut_thick = 5;
+nut_af = 32;           // across flats, mm
+// How many straight segments per turn. 32 is a decent thread; 48 is smoother and slower.
+thread_slices = 32;
 
-/* [Sensor board] */
+/* [Lid test plate] */
+// The pipe is 10 mm and the nut is 5 mm, so a fully engaged nut leaves
+// 5 mm for the lid. Thicker than that and the nut runs out of thread.
+lid_thickness = 3.0; // [1:0.5:5]
+
+/* [Cover screws — M2.5 self-tapping] */
+screw_pilot = 2.05;    // hole in the boss
+screw_clear = 2.80;    // hole in the cover
+screw_head_d = 5.2;    // counterbore for an M2.5 pan head
+screw_head_h = 2.2;
+boss_od = 6.4;
+
+/* [Boards — nominal. Estimated values are noted in docs/specifications.md] */
 sens_l = 25.0;
 sens_w = 10.7;
-sens_t = 1.60;           // estimated FR4
-sens_chip_h = 1.00;      // ST VL53L0X package height
-sens_back = 2.00;        // keepout above the back of the sensor PCB
-sensor_hole_pitch = 20;  // estimated hole-center distance
-sensor_hole_d = 2.2;     // hole diameter as specified; not from a drawing
+sens_t = 1.60;
+sens_chip_h = 1.00;
+sens_back = 2.00;
+sensor_hole_pitch = 20;
 use_sensor_screws = true;
-sensor_chip_dx = 0; // [-4:0.1:4]
-sensor_chip_dy = 0; // [-3:0.1:3]
+sensor_chip_dx = 0;
+sensor_chip_dy = 0;
 
-/* [ESP32-C3 Super Mini] */
 esp_l = 22.52;
 esp_w = 18.00;
-esp_t = 1.60;            // estimated FR4
-esp_comp = 3.40;         // keepout above the PCB; USB shell is 3.2 tall
+esp_t = 1.60;
+esp_comp = 3.40;
+
+/* [USB-C receptacle] */
+// Shell outer size from the USB Type-C mechanical spec, as given for this build.
+usb_shell_w = 8.94;
+usb_shell_h = 3.26;
+// Added to both opening dimensions (split both sides).
+usb_extra = 0.50;
+// Wall left in front of a short (0.8 mm) connector overhang.
+usb_lip = 0.85;
 
 /* [Optics] */
-aperture_x = 6.20;       // opening at the can; package is 4.40 x 2.40
+aperture_x = 6.20;     // package is 4.40 x 2.40; the rest is placement slack
 aperture_y = 4.00;
-cone_half = 15;          // 12.5 deg FoV half-angle plus 2.5 deg margin
+cone_half = 15;        // 12.5 deg FoV half-angle plus 2.5 deg
 air_gap = 0.30;
 
 /* [Part] */
-part = "case_a"; // [case_a, cover_a, case_b, cover_b, case_c, cover_c, test_lid, preview_a, preview_b, preview_c, preview_a_section, preview_assembly]
+part = "case"; // [case, cover, nut, test_lid, section]
 
 /* [Hidden] */
 wall = 1.80;
-cover_t = 1.60;
-lip_t = 1.50;
-lip_h = 4.20;
-lip_gap = 0.15;
-arm_inset = 1.90;
-arm_t = 1.50;
-arm_w = 8.0;
-hook_reach = 0.85;
-seat_z = 3.00;
-usb_hole_w = 11.2;
-usb_hole_h = 4.80;
-usb_lip = 0.90;
-usb_shell_h = 3.26;
-corner_r = 2.0;
-tongue_t = 0.95;
-tongue_ang = 34;
-hook_proud = 0.80;
-flex_gap = 0.90;
+seat_z = 3.00;                         // sensor PCB, hopper face, above the lid face
+wire_gap = 2.50;
+corner_r = 2.2;
+cover_t = 2.60;
+lip_h = 1.40;
+lip_t = 1.30;
+lip_gap = 0.25;
 pilot_d = 1.65;
 
-// Inner cavities. Origin = sensor center = plug axis.
-a_x0 = -16; a_x1 = 16; a_y0 = -12; a_y1 = 12;
-a_esp_x0 = -15.80;
-a_esp_seat = seat_z + sens_t + sens_back + 2.60; // 9.2
-a_h = 16.6;
+// Inner cavity. Origin is the sensor center and the pipe axis.
+ix0 = -18; ix1 = 18;
+iy0 = -15; iy1 = 15;
+// ESP32 USB edge, just inside the -X wall. Antenna points +X.
+esp_x0 = ix0 + 0.20;
+esp_seat = seat_z + sens_t + sens_back + wire_gap; // 9.1
+body_h = esp_seat + esp_t + esp_comp + 1.6;        // room above the USB shell
 
-b_x0 = -16; b_x1 = 16;
-b_y0 = -(sens_w / 2 + 1.6);
-b_back_y = sens_w / 2 + 3.2;
-b_y1 = b_back_y + esp_t + esp_comp + 1.8;
-b_esp_z0 = seat_z + 0.70;
-b_h = b_esp_z0 + esp_l + 0.55;
+// Bosses sit in the four corners, clear of both boards.
+boss_x = 15.3;
+boss_y = 12.5;
 
-c_x0 = -16; c_x1 = 16;
-c_y0 = -(sens_w / 2 + 1.6);
-c_esp_y0 = sens_w / 2 + 3.6;
-c_esp_x0 = -15.80;
-c_y1 = c_esp_y0 + esp_w + 2.8;
-c_h = seat_z + esp_t + esp_comp + 2.15;
+function pipe_r_major() = pipe_od / 2;
+function thread_depth() = (5/8) * thread_pitch * sqrt(3) / 2; // (5/8) of ISO H
+function pipe_r_minor() = pipe_r_major() - thread_depth();
+function lid_hole_d() = pipe_od + lid_hole_clearance;
+// Max lid that still leaves a full nut of thread beyond it.
+function max_lid() = pipe_len - nut_thick;
 
-function plug_r() = (lid_hole_d - tol) / 2;
-function plug_len() = lid_thickness + plug_protrusion;
-function cone_start_z() = seat_z - sens_chip_h - air_gap;
-function cone_exit_z() = -plug_len();
-function cone_path() = cone_start_z() - cone_exit_z();
-function cone_grow() = cone_path() * tan(cone_half);
-function exit_x() = aperture_x + 2 * cone_grow();
-function exit_y() = aperture_y + 2 * cone_grow();
-
-module report_fit() {
-  hx = exit_x() / 2 + abs(sensor_chip_dx);
-  hy = exit_y() / 2 + abs(sensor_chip_dy);
-  need = sqrt(hx * hx + hy * hy);
-  echo("=== cat-hopper-case ===");
-  echo(str("cone path ", cone_path(), " mm, +", cone_grow(), " mm/side"));
-  echo(str("opening ", aperture_x, "x", aperture_y, " at the can, ",
-           exit_x(), "x", exit_y(), " at the snout"));
-  echo(str("seat z ", seat_z, " optical-face z ", seat_z - sens_chip_h));
-  if (lid_hole_shape == "round") {
-    echo(str("plug OD ", 2 * plug_r(), " in hole ", lid_hole_d,
-             " (radial wall outside cone ", plug_r() - need, ")"));
-    assert(plug_r() > need + 1.0,
-           str("lid_hole_d too small for the FoV cone. Need at least ",
-               2 * (need + 1.0 + tol / 2), " mm."));
-    if (use_sensor_screws) {
-      inner = sensor_hole_pitch / 2 - pilot_d / 2;
-      echo(str("screw pilot inner x ", inner, " plug r ", plug_r()));
-      assert(inner > plug_r() + 0.20,
-             "Screw pilot breaks into the plug. Measure sensor_hole_pitch or set use_sensor_screws=false.");
-    }
-  } else {
-    assert((lid_hole_x - tol) / 2 > hx + 1.0 && (lid_hole_y - tol) / 2 > hy + 1.0,
-           "Rectangular hole is too small for the FoV cone.");
-  }
-  echo(str("A outer ", (a_x1 - a_x0) + 2 * wall, " x ", (a_y1 - a_y0) + 2 * wall,
-           " x ", a_h, " above lid"));
-  echo(str("B outer ", (b_x1 - b_x0) + 2 * wall, " x ", (b_y1 - b_y0) + 2 * wall,
-           " x ", b_h, " above lid"));
-  echo(str("C outer ", (c_x1 - c_x0) + 2 * wall, " x ", (c_y1 - c_y0) + 2 * wall,
-           " x ", c_h, " above lid"));
+module report() {
+  z_face = seat_z - sens_chip_h;                 // optical face
+  z_cone = z_face - air_gap;                     // where plastic ends
+  path = z_cone - (-pipe_len);
+  grow = path * tan(cone_half);
+  ex = aperture_x + 2 * grow;
+  ey = aperture_y + 2 * grow;
+  need_r = sqrt(pow(ex / 2, 2) + pow(ey / 2, 2));
+  usb_w = usb_shell_w + usb_extra;
+  usb_h = usb_shell_h + usb_extra;
+  usb_zc = esp_seat + esp_t + usb_shell_h / 2;
+  echo("=== cat hopper case ===");
+  echo(str("body outer ", (ix1 - ix0) + 2 * wall, " x ", (iy1 - iy0) + 2 * wall,
+           " x ", body_h, " mm above the lid, pipe ", pipe_len, " mm below"));
+  echo(str("thread major ", pipe_od, " mm, pitch ", thread_pitch,
+           " mm, depth ", thread_depth(), " mm, root dia ", 2 * pipe_r_minor()));
+  echo(str("bore ", pipe_bore, " mm; cone circumradius at the pipe end ", need_r));
+  echo(str("nut ", nut_af, " mm across flats, ", nut_thick, " mm thick, radial clearance ",
+           thread_clearance));
+  echo(str("lid hole ", lid_hole_d(), " mm; max lid thickness ", max_lid(),
+           " mm (pipe ", pipe_len, " - nut ", nut_thick, ")"));
+  echo(str("USB shell ", usb_shell_w, " x ", usb_shell_h,
+           " opening ", usb_w, " x ", usb_h,
+           " center z ", usb_zc, " above the lid face, y offset 0"));
+  echo(str("USB center is ", esp_t + usb_shell_h / 2,
+           " mm above the ESP32 seat (shell bottom = PCB top)"));
+  assert(pipe_bore / 2 > need_r + 0.35,
+         str("Bore clips the FoV cone. Need pipe_bore > ", 2 * (need_r + 0.35)));
+  assert(pipe_r_minor() > pipe_bore / 2 + 1.2,
+         "Thread root breaks into the bore. Reduce depth or enlarge pipe_od.");
+  assert(max_lid() > 0, "Nut is thicker than the pipe.");
 }
 
 // ---------------------------------------------------------------------------
@@ -152,213 +152,104 @@ module rounded_box(x0, y0, x1, y1, z0, z1, r) {
       rounded_rect(x0, y0, x1, y1, r);
 }
 
-// Annular sector, world Z, zero at z0. ang in degrees, centered on +X
-// before any rotate() the caller applies.
-module annular_sector(r_in, r_out, ang, z0, z1) {
-  h = max(z1 - z0, 0.02);
-  translate([0, 0, z0])
-    intersection() {
-      difference() {
-        cylinder(r = r_out, h = h, $fn = 72);
-        translate([0, 0, -0.04])
-          cylinder(r = max(r_in, 0.01), h = h + 0.08, $fn = 72);
+// One turn's worth of trapezoid, standing in the radial-axial plane and
+// only `thick` millimetres wide tangentially. Swept along the helix below.
+module thread_prism(r_root, depth) {
+  crest = thread_pitch / 16;
+  root_y = thread_pitch / 2 - thread_pitch / 8;
+  thick = 1.15;
+  rotate([90, 0, 0])
+    linear_extrude(thick, center = true)
+      polygon([
+        [r_root - 0.25, -root_y],
+        [r_root + depth, -crest],
+        [r_root + depth,  crest],
+        [r_root - 0.25,  root_y]
+      ]);
+}
+
+// Helical tooth. z = 0 at the start, growing toward +z.
+module thread_tooth(r_root, depth, length) {
+  n = max(2, floor(length / thread_pitch * thread_slices));
+  dz = length / n;
+  da = 360 * (length / thread_pitch) / n;
+  for (i = [0:n - 1])
+    hull() {
+      rotate([0, 0,  i * da]) translate([0, 0, i * dz]) thread_prism(r_root, depth);
+      rotate([0, 0, (i + 1) * da]) translate([0, 0, (i + 1) * dz]) thread_prism(r_root, depth);
+    }
+}
+
+// Core cylinder plus tooth. Used as the pipe wall and, enlarged, as the
+// volume subtracted from the nut.
+module thread_solid(r_root, depth, length) {
+  cylinder(r = r_root, h = length, $fn = 72);
+  thread_tooth(r_root, depth, length);
+}
+
+// Stadium (obround) extruded through X, centered on the given point.
+module stadium_x(yc, zc, x0, x1, w, h) {
+  r = h / 2;
+  span = max(w - h, 0.02);
+  translate([(x0 + x1) / 2, yc, zc])
+    rotate([0, 90, 0])
+      hull() {
+        translate([0, -span / 2, 0])
+          cylinder(r = r, h = abs(x1 - x0) + 0.4, center = true, $fn = 40);
+        translate([0,  span / 2, 0])
+          cylinder(r = r, h = abs(x1 - x0) + 0.4, center = true, $fn = 40);
       }
-      linear_extrude(h + 0.02)
-        polygon([
-          [0, 0],
-          [(r_out + 3) * cos(-ang / 2), (r_out + 3) * sin(-ang / 2)],
-          [(r_out + 3) * cos( ang / 2), (r_out + 3) * sin( ang / 2)]
-        ]);
-    }
-}
-
-// Profile in the XZ plane (x radial, z up), extruded symmetrically along Y.
-module xz_extrude(points, width) {
-  translate([0, width / 2, 0])
-    rotate([90, 0, 0])
-      linear_extrude(width)
-        polygon(points);
 }
 
 // ---------------------------------------------------------------------------
-// Plug. World Z: tip at cone_exit_z(), flange plane at z=0, overlap into floor.
-// ---------------------------------------------------------------------------
-module plug_hooks_round() {
-  r = plug_r();
-  // Local to a hook whose catch face is at world z = -lid_thickness - 0.20.
-  ledge = -lid_thickness - 0.20;
-  ramp = max(plug_protrusion - 1.05, 1.35);
-  for (ang = [0 : 120 : 240])
-    rotate([0, 0, ang])
-      translate([r - 0.05, 0, ledge - ramp])
-        xz_extrude([[0, 0], [hook_proud, ramp], [0, ramp]], 4.6);
-}
-
-module plug_reliefs_round() {
-  r = plug_r();
-  z0 = cone_exit_z() + 1.20;
-  z1 = seat_z - 0.40;
-  kerf = 8;
-  for (ang = [0 : 120 : 240])
-    rotate([0, 0, ang]) {
-      annular_sector(r - tongue_t - flex_gap, r - tongue_t + 0.04,
-                     tongue_ang, z0, z1);
-      rotate([0, 0, tongue_ang / 2])
-        annular_sector(r - tongue_t - flex_gap - 0.2, r + 0.40, kerf, z0, z1);
-      rotate([0, 0, -tongue_ang / 2 - kerf])
-        annular_sector(r - tongue_t - flex_gap - 0.2, r + 0.40, kerf, z0, z1);
-    }
-}
-
-module tip_chamfer(r) {
-  translate([0, 0, cone_exit_z() - 0.02])
-    difference() {
-      cylinder(r = r + 1.4, h = 0.55, $fn = 72);
-      translate([0, 0, -0.08])
-        cylinder(r1 = r - 0.50, r2 = r + 0.20, h = 0.80, $fn = 72);
-    }
-}
-
-module round_plug_solid() {
-  r = plug_r();
-  difference() {
-    union() {
-      translate([0, 0, cone_exit_z()])
-        cylinder(r = r, h = plug_len() + 0.55, $fn = 96);
-      plug_hooks_round();
-    }
-    plug_reliefs_round();
-    tip_chamfer(r);
-  }
-}
-
-module rect_plug_solid() {
-  px = lid_hole_x - tol;
-  py = lid_hole_y - tol;
-  rr = 1.2;
-  ledge = -lid_thickness - 0.20;
-  ramp = max(plug_protrusion - 1.05, 1.35);
-  z0 = cone_exit_z() + 1.20;
-  z1 = seat_z - 0.40;
-  tw = min(8, px - 6);
-  difference() {
-    union() {
-      translate([0, 0, cone_exit_z()])
-        linear_extrude(plug_len() + 0.55)
-          offset(r = rr)
-            offset(delta = -rr)
-              square([px - 2 * rr, py - 2 * rr], center = true);
-      for (s = [-1, 1])
-        translate([0, s * (py / 2), ledge - ramp])
-          rotate([s > 0 ? 90 : -90, 0, 0])
-            linear_extrude(tw, center = true)
-              polygon([[0, 0], [hook_proud, ramp], [0, ramp]]);
-    }
-    for (s = [-1, 1]) {
-      translate([-tw / 2, s * (py / 2) - (s > 0 ? tongue_t + flex_gap : 0), z0])
-        cube([tw, tongue_t + flex_gap, z1 - z0 + 0.02]);
-      // Keep only a tongue of thickness tongue_t: the cut above is the slot
-      // BEHIND the tongue, so it should NOT include the outer tongue_t.
-    }
-  }
-}
-
-// The rect slot above is too deep (it includes the tongue). Rebuild rect
-// relief properly in rect_plug_solid by replacing that loop. Done below
-// via a cleaner module used instead.
-
-module rect_plug() {
-  px = lid_hole_x - tol;
-  py = lid_hole_y - tol;
-  rr = 1.2;
-  ledge = -lid_thickness - 0.20;
-  ramp = max(plug_protrusion - 1.05, 1.35);
-  z0 = cone_exit_z() + 1.20;
-  z1 = seat_z - 0.40;
-  tw = min(7.5, py > px ? py - 6 : px - 6);
-  difference() {
-    union() {
-      translate([0, 0, cone_exit_z()])
-        linear_extrude(plug_len() + 0.55)
-          offset(r = rr)
-            offset(delta = -rr)
-              square([px - 2 * rr, py - 2 * rr], center = true);
-      // Hooks on ±Y, catch facing +Z.
-      for (s = [-1, 1])
-        translate([-tw / 2 + 0.4, s * (py / 2 - 0.02), ledge - ramp])
-          cube_hook(tw - 0.8, hook_proud, ramp, s);
-    }
-    for (s = [-1, 1]) {
-      // Slot behind the tongue.
-      translate([-tw / 2, s * (py / 2 - tongue_t - flex_gap), z0])
-        cube([tw, flex_gap, z1 - z0]);
-      // Side kerfs through the wall.
-      for (k = [-1, 1])
-        translate([k * (tw / 2) - 0.4,
-                   s * (py / 2 - tongue_t - flex_gap - 0.1),
-                   z0])
-          cube([0.85, tongue_t + flex_gap + 0.5, z1 - z0]);
-    }
-  }
-}
-
-// A ramp hook sitting on a face whose outward normal is +Y when s==1.
-// Implemented as a Y-pointing wedge: base on the face, proud along s*Y.
-module cube_hook(w, proud, ramp, s) {
-  // polygon in the YZ plane, extruded in X.
-  translate([0, 0, 0])
-    rotate([90, 0, 90])
-      linear_extrude(w)
-        polygon(s > 0
-          ? [[0, 0], [ramp, proud], [ramp, 0]]
-          : [[0, 0], [ramp, -proud], [ramp, 0]]);
-}
-
-module plug_solid() {
-  if (lid_hole_shape == "round")
-    round_plug_solid();
-  else
-    rect_plug();
-}
-
-module optical_voids() {
+module optical_void() {
+  z0 = seat_z - sens_chip_h - air_gap;
+  z1 = -pipe_len - 0.4;
+  path = z0 - z1;
+  g = path * tan(cone_half);
   hull() {
-    translate([sensor_chip_dx, sensor_chip_dy, cone_start_z()])
+    translate([sensor_chip_dx, sensor_chip_dy, z0])
       cube([aperture_x, aperture_y, 0.04], center = true);
-    translate([sensor_chip_dx, sensor_chip_dy, cone_exit_z() - 0.25])
-      cube([exit_x(), exit_y(), 0.04], center = true);
+    translate([sensor_chip_dx, sensor_chip_dy, z1])
+      cube([aperture_x + 2 * g, aperture_y + 2 * g, 0.04], center = true);
   }
-  // Can pocket from the cone start up through the seat.
-  translate([sensor_chip_dx, sensor_chip_dy, cone_start_z() - 0.02])
-    cube([aperture_x, aperture_y, seat_z - cone_start_z() + 0.08], center = true);
-  // Solder relief under both long edges, outside the optical window.
-  gw = 2.3;
+  // Round bore, larger than that frustum, so the opening in the pipe is a
+  // clean circle and the cone never touches the wall.
+  translate([0, 0, -pipe_len - 0.5])
+    cylinder(d = pipe_bore, h = pipe_len + 2.2, $fn = 72);
+  // Can pocket: from just below the cone start up through the PCB seat,
+  // so the 1 mm chip has air under it and the hole is open at the seat.
+  translate([sensor_chip_dx - aperture_x / 2,
+             sensor_chip_dy - aperture_y / 2,
+             z0 - 0.15])
+    cube([aperture_x, aperture_y, seat_z - z0 + 0.3]);
+}
+
+module solder_grooves() {
+  gw = 2.2;
   for (s = [-1, 1])
-    translate([-sens_l / 2 - 0.3,
+    translate([-sens_l / 2 - 0.4,
                s * (sens_w / 2) - (s > 0 ? gw : 0),
-               seat_z - 1.1])
-      cube([sens_l + 0.6, gw, 1.12]);
+               seat_z - 1.05])
+      cube([sens_l + 0.8, gw, 1.08]);
 }
 
 module screw_pilots() {
   if (use_sensor_screws)
     for (s = [-1, 1])
-      translate([s * sensor_hole_pitch / 2, 0, 0.45])
-        cylinder(d = pilot_d, h = seat_z - 0.45 + 0.04, $fn = 18);
+      translate([s * sensor_hole_pitch / 2, 0, 0.50])
+        cylinder(d = pilot_d, h = seat_z - 0.50 + 0.05, $fn = 18);
 }
 
-// ---------------------------------------------------------------------------
-// Snaps. Local +X is away from the board; the hook reaches back over it.
-// Origin is the board edge, on the seat plane.
-// ---------------------------------------------------------------------------
+// Local +X points away from the board. Origin is the board edge, on the seat.
 module edge_snap(pcb_t) {
   ft = 1.20;
   gap = 0.34;
-  fw = 7.0;
+  fw = 6.4;
   hook = 0.70;
   ledge = 0.50 + pcb_t + 0.22;
   top = ledge + 0.85;
-  translate([gap, fw / 2, -0.50])
+  translate([gap, fw / 2, -0.45])
     rotate([90, 0, 0])
       linear_extrude(fw)
         polygon([
@@ -379,324 +270,147 @@ module sensor_snaps() {
         edge_snap(sens_t);
 }
 
-// Flat ESP32. When `seat` is the case floor the board sits on the floor and
-// only the snaps are added. When it is stacked, vertical ribs hold it up.
-module esp_flat(x0, y_center, seat) {
-  yb0 = y_center - esp_w / 2;
-  yb1 = y_center + esp_w / 2;
-  rx0 = x0 + 11.5;
-  rx1 = x0 + esp_l - 1.0;
-  if (seat > seat_z + 2) {
-    for (yb = [yb0, yb1]) {
-      dir = yb >= y_center ? 1 : -1;
-      translate([rx0, yb - (dir > 0 ? 0.2 : 1.9), seat_z - 0.15])
-        cube([rx1 - rx0, 2.1, seat - seat_z + 0.15]);
-    }
-    // Post under the antenna edge so the end snap is rooted, and so the
-    // board cannot slide into the USB opening.
-    translate([x0 + esp_l - 0.6, y_center - 3.2, seat_z - 0.15])
-      cube([2.0, 6.4, seat - seat_z + 0.15]);
-  }
-  mid = (rx0 + rx1) / 2;
-  translate([mid, yb1, seat])
-    rotate([0, 0, 90])
-      edge_snap(esp_t);
-  translate([mid, yb0, seat])
-    rotate([0, 0, -90])
-      edge_snap(esp_t);
-  translate([x0 + esp_l, y_center, seat])
-    edge_snap(esp_t);
-}
-
-// Vertical ESP32 cradle around the antenna half. USB-end pins stay exposed.
-module esp_cradle() {
-  z0 = b_esp_z0;
-  z1 = b_esp_z0 + 12;
-  yb = b_back_y;
-  lip = 0.85;
-  play = 0.32;
-  translate([-esp_w / 2 + 2.2, yb, seat_z - 0.05])
-    cube([esp_w - 4.4, esp_t, z0 - seat_z + 0.05]);
+// Shelves for the ESP32. They stand BESIDE the sensor (|y| >= 9 mm; the
+// sensor only reaches 5.35 mm) and never in the sensor footprint.
+module esp_supports() {
+  y_edge = esp_w / 2;
+  shelf_x0 = esp_x0 + 9.5;          // leave the USB-end pins clear for wires
+  shelf_x1 = esp_x0 + esp_l - 0.8;
+  reach = (iy1 - y_edge);           // out to the inner wall
   for (s = [-1, 1]) {
-    // Post outboard of the edge, with lips in front of and behind the PCB.
-    translate([s * (esp_w / 2 + play) - (s > 0 ? 0 : 2.3),
-               yb - lip,
-               seat_z - 0.05])
-      cube([2.3, esp_t + 2 * lip, z1 - seat_z + 0.05]);
-    // Groove the PCB slides down.
-    translate([s * (esp_w / 2) - (s > 0 ? 0 : 1.6),
-               yb - 0.04,
-               z0])
-      cube([1.6 + play, esp_t + play, z1 - z0 + 0.4]);
+    translate([shelf_x0,
+               s * y_edge - (s > 0 ? 0 : reach + 0.4),
+               1.2])
+      cube([shelf_x1 - shelf_x0, reach + 0.4, esp_seat - 1.2]);
+    for (u = [0.48, 0.78])
+      translate([esp_x0 + esp_l * u, s * y_edge, esp_seat])
+        rotate([0, 0, s > 0 ? 90 : -90])
+          edge_snap(esp_t);
   }
 }
 
-module usb_opening(y_c, z_c, x_inner, x_outer) {
-  xa = min(x_inner, x_outer) - 0.3;
-  xb = max(x_inner, x_outer) + 0.3;
-  translate([xa, y_c - usb_hole_w / 2, z_c - usb_hole_h / 2])
-    cube([xb - xa, usb_hole_w, usb_hole_h]);
-  dir = x_outer < x_inner ? -1 : 1;
-  lip_face = x_inner + dir * usb_lip;
-  ba = min(lip_face, x_outer) - 0.25;
-  bb = max(lip_face, x_outer) + 0.25;
-  bw = usb_hole_w + 3.2;
-  bh = usb_hole_h + 2.6;
-  translate([ba, y_c - bw / 2, z_c - bh / 2])
-    cube([bb - ba, bw, bh]);
+module corner_bosses() {
+  for (sx = [-1, 1], sy = [-1, 1])
+    translate([sx * boss_x, sy * boss_y, 0.4])
+      difference() {
+        cylinder(d = boss_od, h = body_h - 0.4, $fn = 28);
+        translate([0, 0, body_h - 0.4 - 7.2])
+          cylinder(d = screw_pilot, h = 7.4, $fn = 20);
+      }
 }
 
-// ---------------------------------------------------------------------------
-module shell_and_plug(x0, y0, x1, y1, h) {
+module usb_cut() {
+  w = usb_shell_w + usb_extra;
+  h = usb_shell_h + usb_extra;
+  zc = esp_seat + esp_t + usb_shell_h / 2;
+  ox = ix0 - wall;
+  // Through-hole, shell size plus usb_extra.
+  stadium_x(0, zc, ox - 0.4, ix0 + 0.3, w, h);
+  // Shallow outer mouth so the plug nose is not fighting a sharp lip.
+  // The mating hole is the smaller stadium; this is only a lead-in.
+  lip_face = ix0 - usb_lip;
+  stadium_x(0, zc, ox - 0.4, lip_face, w + 1.8, h + 1.6);
+}
+
+module pipe_body() {
+  // Lead-in smaller than the nut's minor diameter, then the thread.
+  translate([0, 0, -pipe_len])
+    cylinder(r = pipe_r_minor() - 0.45, h = 0.85, $fn = 72);
+  translate([0, 0, -pipe_len + 0.7])
+    thread_solid(pipe_r_minor(), thread_depth(), pipe_len - 0.85);
+}
+
+module case_body() {
   difference() {
     union() {
-      rounded_box(x0 - wall, y0 - wall, x1 + wall, y1 + wall, 0, h, corner_r);
-      plug_solid();
+      rounded_box(ix0 - wall, iy0 - wall, ix1 + wall, iy1 + wall, 0, body_h, corner_r);
+      pipe_body();
     }
-    translate([x0, y0, seat_z])
-      cube([x1 - x0, y1 - y0, h]);
-    optical_voids();
+    translate([ix0, iy0, seat_z])
+      cube([ix1 - ix0, iy1 - iy0, body_h]);
+    optical_void();
+    solder_grooves();
     screw_pilots();
+    usb_cut();
   }
 }
 
-// Cover snap arm. Local +X is outward; the hook reaches toward -X (the wall).
-// Origin sits on the arm's inner face.
-module cover_arm(h) {
-  ledge = h - lip_h - 0.10;
-  z0 = ledge - 6.5;
-  ah = ledge - z0;
-  translate([0, arm_w / 2, z0])
-    rotate([90, 0, 0])
-      linear_extrude(arm_w)
-        polygon([
-          [0, 0],
-          [arm_t, 0],
-          [arm_t, ah + 0.2],
-          [-hook_reach, ah + 0.2],
-          [-hook_reach, ah + 0.2 - 0.90],
-          [0, ah + 0.2 - 0.90 - hook_reach]
-        ]);
-  // Foot bridges back into the case wall (local -X).
-  translate([-arm_inset - 0.30, -(arm_w / 2) + 0.6, z0])
-    cube([arm_inset + 0.55, arm_w - 1.2, 2.3]);
-}
-
-module cover_arms(x0, y0, x1, y1, h) {
-  mx = (x0 + x1) / 2;
-  my = (y0 + y1) / 2;
-  // +Y wall: local +X -> world +Y
-  translate([mx, y1 + wall + arm_inset, 0])
-    rotate([0, 0, 90])
-      cover_arm(h);
-  // -Y wall
-  translate([mx, y0 - wall - arm_inset, 0])
-    rotate([0, 0, -90])
-      cover_arm(h);
-  // +X wall (opposite the side USB opening)
-  translate([x1 + wall + arm_inset, my, 0])
-    cover_arm(h);
-}
-
-module case_a() {
-  uz = a_esp_seat + esp_t + usb_shell_h / 2;
+module case() {
   union() {
-    difference() {
-      shell_and_plug(a_x0, a_y0, a_x1, a_y1, a_h);
-      usb_opening(0, uz, a_x0, a_x0 - wall);
-    }
+    case_body();
     sensor_snaps();
-    esp_flat(a_esp_x0, 0, a_esp_seat);
-    cover_arms(a_x0, a_y0, a_x1, a_y1, a_h);
-  }
-}
-
-module case_b() {
-  union() {
-    shell_and_plug(b_x0, b_y0, b_x1, b_y1, b_h);
-    sensor_snaps();
-    esp_cradle();
-    cover_arms(b_x0, b_y0, b_x1, b_y1, b_h);
-  }
-}
-
-module case_c() {
-  uy = c_esp_y0 + esp_w / 2;
-  uz = seat_z + esp_t + usb_shell_h / 2;
-  union() {
-    difference() {
-      shell_and_plug(c_x0, c_y0, c_x1, c_y1, c_h);
-      usb_opening(uy, uz, c_x0, c_x0 - wall);
-      translate([-11, sens_w / 2 + 0.5, seat_z - 1.25])
-        cube([22, 2.6, 1.27]);
-    }
-    sensor_snaps();
-    esp_flat(c_esp_x0, uy, seat_z);
-    cover_arms(c_x0, c_y0, c_x1, c_y1, c_h);
+    esp_supports();
+    corner_bosses();
   }
 }
 
 // ---------------------------------------------------------------------------
-// Covers, plate on the bed, lip upward (print orientation).
-// ---------------------------------------------------------------------------
-function letter_for() =
-  (part == "cover_b" || part == "preview_b" || part == "case_b") ? "B" :
-  (part == "cover_c" || part == "preview_c" || part == "case_c") ? "C" : "A";
-
-module cover_raw(x0, y0, x1, y1, usb_y, side_usb, top_usb) {
-  ox0 = x0 - wall; oy0 = y0 - wall;
-  ox1 = x1 + wall; oy1 = y1 + wall;
+module cover() {
+  ox0 = ix0 - wall; oy0 = iy0 - wall;
+  ox1 = ix1 + wall; oy1 = iy1 + wall;
   brim = lip_gap + lip_t;
   difference() {
     union() {
       linear_extrude(cover_t)
         rounded_rect(ox0 - brim, oy0 - brim, ox1 + brim, oy1 + brim, corner_r + brim);
+      // Locating lip only. The screws hold it; nothing here is a snap.
       translate([0, 0, cover_t - 0.02])
         linear_extrude(lip_h)
           difference() {
             rounded_rect(ox0 - brim, oy0 - brim, ox1 + brim, oy1 + brim, corner_r + brim);
             rounded_rect(ox0 - lip_gap, oy0 - lip_gap, ox1 + lip_gap, oy1 + lip_gap,
-                         max(corner_r - lip_gap, 0.5));
+                         max(corner_r - lip_gap, 0.4));
           }
     }
-    // Pry notch on +X, offset from the centered snap arm so the lip
-    // under that arm is still there to catch.
-    translate([ox1 + lip_gap - 0.1, (y0 + y1) / 2 - 14, cover_t + 0.6])
-      cube([brim + 0.6, 8, lip_h]);
-    if (side_usb)
-      translate([ox0 - brim - 0.3, usb_y - 8, cover_t])
-        cube([brim + lip_gap + 0.4, 16, lip_h + 0.2]);
-    if (top_usb) {
-      translate([-usb_hole_w / 2, b_back_y + esp_t - 0.5, -0.2])
-        cube([usb_hole_w, usb_shell_h + 1.8, cover_t + 0.4]);
+    for (sx = [-1, 1], sy = [-1, 1]) {
+      translate([sx * boss_x, sy * boss_y, -0.2])
+        cylinder(d = screw_clear, h = cover_t + lip_h + 0.6, $fn = 22);
+      translate([sx * boss_x, sy * boss_y, -0.05])
+        cylinder(d = screw_head_d, h = screw_head_h + 0.05, $fn = 28);
     }
-    translate([(x0 + x1) / 2, (y0 + y1) / 2 + (top_usb ? -9 : 0), cover_t - 0.42])
-      linear_extrude(0.48)
-        text(letter_for(), size = 5, font = "DejaVu Sans:style=Bold",
-             halign = "center", valign = "center");
+    // Notch on the USB side so the cover goes on the right way around.
+    translate([ox0 - brim - 0.2, -4, cover_t])
+      cube([brim + lip_gap + 0.4, 8, lip_h + 0.2]);
   }
 }
 
-module cover_a() { cover_raw(a_x0, a_y0, a_x1, a_y1, 0, true, false); }
-module cover_b() { cover_raw(b_x0, b_y0, b_x1, b_y1, 0, false, true); }
-module cover_c() { cover_raw(c_x0, c_y0, c_x1, c_y1, c_esp_y0 + esp_w / 2, true, false); }
-
-// Installed pose: lip hangs down from the rim. mirror([0,0,1]) keeps XY.
-module cover_on(h) {
-  translate([0, 0, h + cover_t])
-    mirror([0, 0, 1])
-      children();
+module nut() {
+  r_root = pipe_r_minor() + thread_clearance;
+  difference() {
+    cylinder(d = nut_af / cos(30), h = nut_thick, $fn = 6);
+    translate([0, 0, -0.3])
+      thread_solid(r_root, thread_depth(), nut_thick + 0.6);
+    // Chamfer the bottom entrance so it finds the pipe lead-in.
+    translate([0, 0, -0.1])
+      cylinder(r1 = r_root + thread_depth() + 0.8, r2 = r_root - 0.2, h = 1.1, $fn = 48);
+  }
 }
 
-// ---------------------------------------------------------------------------
 module test_lid() {
   difference() {
     linear_extrude(lid_thickness)
       offset(r = 3)
         offset(delta = -3)
-          square([84, 84], center = true);
+          square([78, 78], center = true);
     translate([0, 0, -0.3])
-      if (lid_hole_shape == "round")
-        cylinder(d = lid_hole_d, h = lid_thickness + 0.6, $fn = 96);
-      else
-        linear_extrude(lid_thickness + 0.6)
-          square([lid_hole_x, lid_hole_y], center = true);
-    translate([0, 0, lid_thickness - 0.65])
-      if (lid_hole_shape == "round")
-        cylinder(d1 = lid_hole_d - 0.1, d2 = lid_hole_d + 1.3, h = 0.85, $fn = 96);
-    translate([0, 30, lid_thickness - 0.38])
-      linear_extrude(0.42)
-        text("TEST LID", size = 4, font = "DejaVu Sans:style=Bold",
-             halign = "center", valign = "center");
+      cylinder(d = lid_hole_d(), h = lid_thickness + 0.6, $fn = 72);
   }
 }
 
-// ---------------------------------------------------------------------------
-module mock_sensor() {
-  color([0.45, 0.20, 0.55])
-    translate([-sens_l / 2, -sens_w / 2, seat_z])
-      cube([sens_l, sens_w, sens_t]);
-  color([0.05, 0.05, 0.05])
-    translate([sensor_chip_dx - 2.2, sensor_chip_dy - 1.2, seat_z - sens_chip_h])
-      cube([4.4, 2.4, sens_chip_h]);
-}
-
-module mock_esp_flat(x0, yc, seat) {
-  color([0.05, 0.35, 0.12])
-    translate([x0, yc - esp_w / 2, seat])
-      cube([esp_l, esp_w, esp_t]);
-  color([0.75, 0.75, 0.78])
-    translate([x0 - 1.35, yc - 4.6, seat + esp_t])
-      cube([1.7, 9.2, usb_shell_h]);
-}
-
-module mock_esp_vert() {
-  color([0.05, 0.35, 0.12])
-    translate([-esp_w / 2, b_back_y, b_esp_z0])
-      cube([esp_w, esp_t, esp_l]);
-  color([0.75, 0.75, 0.78])
-    translate([-4.6, b_back_y + esp_t - 0.05, b_esp_z0 + esp_l - 0.15])
-      cube([9.2, usb_shell_h, 1.55]);
-}
-
-module preview_a() {
-  color("steelblue") case_a();
-  mock_sensor();
-  mock_esp_flat(a_esp_x0, 0, a_esp_seat);
-  color("orange") cover_on(a_h) cover_a();
-}
-
-module preview_b() {
-  color("steelblue") case_b();
-  mock_sensor();
-  mock_esp_vert();
-  color("orange") cover_on(b_h) cover_b();
-}
-
-module preview_c() {
-  color("steelblue") case_c();
-  mock_sensor();
-  mock_esp_flat(c_esp_x0, c_esp_y0 + esp_w / 2, seat_z);
-  color("orange") cover_on(c_h) cover_c();
-}
-
-module preview_section() {
+module section_cut() {
   difference() {
-    union() {
-      color("steelblue") case_a();
-      mock_sensor();
-      mock_esp_flat(a_esp_x0, 0, a_esp_seat);
-    }
-    translate([-70, 0, -40]) cube([140, 70, 90]);
+    case();
+    translate([-80, 0, -30])
+      cube([160, 80, 80]);
   }
 }
 
-module preview_assembly() {
-  color("gainsboro")
-    translate([0, 0, -lid_thickness])
-      test_lid();
-  preview_a();
-}
-
 // ---------------------------------------------------------------------------
-report_fit();
+report();
 
-if (part == "case_a") case_a();
-else if (part == "case_b") case_b();
-else if (part == "case_c") case_c();
-else if (part == "cover_a") cover_a();
-else if (part == "cover_b") cover_b();
-else if (part == "cover_c") cover_c();
+if (part == "case") case();
+else if (part == "cover") cover();
+else if (part == "nut") nut();
 else if (part == "test_lid") test_lid();
-else if (part == "preview_a") preview_a();
-else if (part == "preview_b") preview_b();
-else if (part == "preview_c") preview_c();
-else if (part == "preview_a_section") preview_section();
-else if (part == "preview_assembly") preview_assembly();
-else if (part == "section_a")
-  difference() { case_a(); translate([-80, 0, -40]) cube([160, 80, 90]); }
-else if (part == "section_b")
-  difference() { case_b(); translate([-80, 0, -40]) cube([160, 80, 90]); }
-else if (part == "section_c")
-  difference() { case_c(); translate([0, -80, -40]) cube([80, 160, 90]); }
+else if (part == "section") section_cut();
 else echo(str("Unknown part ", part));
