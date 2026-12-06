@@ -4,9 +4,11 @@ A USB-powered time-of-flight sensor for a cat-food hopper. An ESP32-C3 Super Min
 
 The sensor points straight down. Kibble close to the lid is a full hopper. Kibble far away, or no return at all, is an empty one. Distance is turned into a fill percentage from two calibrations you set in Home Assistant: the empty distance and the full distance.
 
-![Variant A, USB out the side](hardware/preview/case-a-iso.png)
+![Case, USB on the side, threaded pipe below](hardware/preview/case-iso.png)
 
-![Aperture and lid snaps, from below](hardware/preview/case-a-bottom.png)
+![Section through the sensor and the pipe](hardware/preview/case-section.png)
+
+![USB-C opening](hardware/preview/case-usb.png)
 
 The project is [CC0 1.0](LICENSE). Hardware, firmware, and drawings are all under the same dedication.
 
@@ -15,25 +17,16 @@ The project is [CC0 1.0](LICENSE). Hardware, firmware, and drawings are all unde
 | | |
 | --- | --- |
 | MCU | ESP32-C3 Super Mini, the ~22.5 × 18 mm board with USB-C on one short edge |
-| Sensor | VL53L0X on the purple GY-VL53L0XV2 breakout, ~25 × 10.7 mm |
-| Power | USB-C only |
+| Sensor | VL53L0X on the purple GY-VL53L0XV2 breakout, ~25 × 10.7 mm, chip facing down |
+| Power | USB-C only, out the side of the case |
 | Firmware | ESPHome, talking to Home Assistant over the native API |
-| Case | Three printed variants. The plug that holds the case in the lid is a parameter, because the lid is not specified yet |
+| Case | One rectangle, 39.6 × 33.6 × 15.7 mm above the lid, with a 10 mm threaded pipe |
 
-A is the one to print unless you already know you need a top cable or a very flat case.
+The pipe is 25 mm across the crests and has an 18 mm bore. The sensor looks straight down that bore. A 32 mm hex nut, 5 mm thick, screws on from under the lid and clamps it. The lid hole is 25.8 mm. The pipe is only 10 mm long, so the lid cannot be thicker than 5 mm or the nut runs out of thread.
 
-| Variant | Cable | Layout | Body above the lid |
-| --- | --- | --- | --- |
-| A | Side | ESP32 stacked on the sensor | 35.6 × 27.6 × 16.6 mm |
-| B | Top, through the cover | ESP32 standing beside the sensor | 35.6 × 25.9 × 26.8 mm |
-| C | Side | Boards side by side | 35.6 × 40.3 × 10.2 mm |
+![Looking up the pipe at the sensor window](hardware/preview/case-bottom.png)
 
-![Variant B](hardware/preview/case-b-iso.png)
-![Variant C](hardware/preview/case-c-iso.png)
-
-Snap arms add about 3.4 mm outside the body. The snout passes through the lid and, with the defaults, sticks 3.2 mm into the hopper. Only the sensor can is open to the food. The cone through the snout is wider than the VL53L0X's 25° field of view, so the plastic does not clip the beam.
-
-![Section through variant A](hardware/preview/case-a-section.png)
+The window at the can is 6.2 × 4.0 mm and opens at 15°, wider than the 25° field of view, so the pipe wall does not clip it. That was checked on the exported STL: the axis is empty from the pipe tip through the can pocket.
 
 ## Bill of materials
 
@@ -43,7 +36,8 @@ Snap arms add about 3.4 mm outside the body. The snout passes through the lid an
 | 1 | GY-VL53L0XV2 / "VL53L0X V2" purple breakout, 25 × 10.7 mm, header VIN GND SCL SDA GPIO1 XSHUT. Not a GY-530. |
 | 1 | USB-C cable that does data, not charge-only |
 | 4 | 60 mm of 28 AWG silicone wire: red, black, blue, yellow |
-| 0–2 | M2 × 6 mm pan head, only if the screw holes line up |
+| 4 | M2.5 × 8 mm self-tapping pan head, for the cover |
+| 0–2 | M2 × 6 mm pan head, only if the sensor holes line up |
 
 Full part notes, the electrical spec, the accuracy caveats, and every dimension with its source are in [docs/specifications.md](docs/specifications.md). Several mechanical numbers are estimates. They are listed there, and they are parameters in the OpenSCAD file.
 
@@ -62,7 +56,7 @@ Full part notes, the electrical spec, the accuracy caveats, and every dimension 
 
 GPIO8 and GPIO9 are the strapping pins this board uses for the blue LED and the BOOT button. They are the Arduino core's default I²C pins, and they are the wrong pins here. GPIO2 is the other strapping pin and is also left alone. GPIO8 still drives the status LED, because that is where the LED is already wired.
 
-Do not fit pin headers. Solder the four wires and cut the sensor-side tails flush so they do not stick into the aperture. 60 mm is enough wire for every variant. More detail and the pin order along each header: [docs/wiring.md](docs/wiring.md).
+Do not fit pin headers. Solder the four wires and cut the sensor-side tails flush so they do not stick into the aperture. 60 mm is enough. More detail and the pin order along each header: [docs/wiring.md](docs/wiring.md).
 
 ```mermaid
 flowchart LR
@@ -135,37 +129,25 @@ PETG preferred, PLA acceptable in a cool room. 0.4 mm nozzle, 0.20 mm layers, 4 
 
 | File | On the printer |
 | --- | --- |
-| `hardware/stl/case_a.stl`, `case_b.stl`, `case_c.stl` | Snout on the bed, open top up. Already oriented. |
-| `hardware/stl/cover_a.stl` and the matching B or C cover | Plate on the bed, lip up. |
-| `hardware/stl/test_lid.stl` | Flat. |
+| `hardware/stl/case.stl` | Pipe on the bed, open top up. |
+| `hardware/stl/cover.stl` | Outer face on the bed, lip up. |
+| `hardware/stl/nut.stl` | Flat, hole vertical. |
+| `hardware/stl/test_lid.stl` | Flat. 25.8 mm hole, 3 mm thick. |
 
-![Cover A](hardware/preview/cover-a.png)
-![Test lid](hardware/preview/test-lid.png)
+![Cover](hardware/preview/cover.png)
+![Nut](hardware/preview/nut.png)
 
-Clearance `tol` is 0.30 mm. If the plug will not enter the test lid, raise `tol` by 0.1 in the OpenSCAD file and reprint the case. The test lid hole is the nominal hole; the plug is the part that shrinks.
-
-### The lid you have not designed yet
-
-The plug is sized for a **3 mm lid with an 18 mm round hole**. When the real lid exists, change these at the top of [`hardware/cat-hopper-case.scad`](hardware/cat-hopper-case.scad) and re-export the case and `test_lid`:
-
-- `lid_hole_shape` — `"round"` or `"rect"`
-- `lid_hole_d` — round hole diameter, mm
-- `lid_hole_x`, `lid_hole_y` — rectangular hole, mm
-- `lid_thickness` — mm
-- `plug_protrusion` — how far the snout sticks past the underside, mm
-- `tol` — printer clearance, mm
-
-An 18 mm hole keeps the field-of-view cone clear up to about a 6 mm lid. Thicker than that, OpenSCAD stops and tells you to enlarge the hole. Printing, the snap design, and why the sensor is clipped rather than only screwed: [docs/printing-and-assembly.md](docs/printing-and-assembly.md).
+The cover is held by four M2.5 × 8 mm self-tapping screws into the corner bosses. It does not snap. If the nut is tight on the pipe, raise `thread_clearance` (default 0.25 mm, nut only). The lid cannot be thicker than 5 mm. Printing detail is in [docs/printing-and-assembly.md](docs/printing-and-assembly.md).
 
 ## Assemble
 
 1. Flash the board once, so you know USB works before it is boxed.
 2. Peel the film off the VL53L0X.
 3. Solder the four wires. No headers. Flush-cut the leads on the sensor face.
-4. Snap the sensor in, can down, over the rectangular aperture. Add the M2 screws if they find the holes. The hole pitch in the model is 20 mm and that number is estimated; the snaps hold the board either way.
-5. Snap the ESP32 in. USB connector in the opening, component side up. On variant B the antenna end goes down into the cradle and the USB connector pokes through the cover.
-6. Tuck the wires into the channel between the boards and snap the cover on.
-7. Snap the case into the test lid. Later, into the hopper lid.
+4. Snap the sensor in, can down, over the rectangular window. Add the M2 screws if they find the holes. The 20 mm hole pitch is estimated; the snaps hold the board either way.
+5. Snap the ESP32 in above it, USB connector in the side opening, component side up. The shelves that hold it sit beside the sensor, not on top of it.
+6. Tuck the wires into the gap under the ESP32 and screw the cover on with four M2.5 × 8 mm screws. The notch in the cover is the USB side.
+7. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and tighten the nut until the lid is clamped against the bottom of the case.
 
 ## Calibrate
 
@@ -175,7 +157,7 @@ With the case in the lid you will actually use:
 2. Fill it the way you normally fill it. Write that distance into **Full distance**.
 3. Fill should sit near 100% when full and near 0% when empty.
 
-A full hopper piles kibble against the snout, closer than the ~30 mm where this sensor is trustworthy, so the top of the scale is coarse. The empty end is the measurement the VL53L0X is good at. Kibble is dark and lumpy, the spot is ~90 mm across at 200 mm, and a wall inside the cone will be what you measure instead of the food. More of that, including the datasheet numbers, is in the [specifications](docs/specifications.md).
+A full hopper piles kibble against the end of the pipe, closer than the ~30 mm where this sensor is trustworthy, so the top of the scale is coarse. The empty end is the measurement the VL53L0X is good at. Kibble is dark and lumpy, the spot is ~90 mm across at 200 mm, and a wall inside the cone will be what you measure instead of the food. More of that, including the datasheet numbers, is in the [specifications](docs/specifications.md).
 
 If an empty hopper reads unavailable instead of a large distance, the bottom is out of range. Long-range mode is already on. A very deep hopper of dark kibble can be beyond what this part can see, and the alert still fires, because a sustained "no target" counts as empty.
 
@@ -185,9 +167,9 @@ If an empty hopper reads unavailable instead of a large distance, the bottom is 
 firmware/cat-hopper.yaml                  ESPHome device config
 firmware/secrets.yaml.example             Wi-Fi, API, OTA placeholders
 firmware/home-assistant-automation.yaml   Example empty notification
-hardware/cat-hopper-case.scad             All variants, the cover, the test lid
+hardware/cat-hopper-case.scad             Case, cover, nut, test lid
 hardware/render.sh                        Rebuild STLs and PNGs
-hardware/stl/                             case_a/b/c, cover_a/b/c, test_lid
+hardware/stl/                             case, cover, nut, test_lid
 hardware/preview/                         Renders used above
 hardware/wiring.svg                       Wiring figure
 docs/specifications.md                    BOM, electrical, optics, dimensions
@@ -198,6 +180,6 @@ LICENSE                                   CC0 1.0
 
 ## What was checked, and what was not
 
-`esphome config firmware/cat-hopper.yaml` is valid on ESPHome 2026.11.2. The STLs are single solids, the aperture is open, the variant B cradle slot is empty where the ESP32 sits, and the M2 pilots are in the floor. OpenSCAD 2021.01 produced the meshes and the PNGs.
+`esphome config firmware/cat-hopper.yaml` is valid on ESPHome 2026.11.2. The STLs are single solids. A ray through the case STL is open from the pipe tip up through the can window, and the USB opening is a through-hole. OpenSCAD 2021.01 produced the meshes and the PNGs.
 
-Not checked: a printed fit, a real Super Mini, a real VL53L0X module, or a flash onto hardware. PCB thickness (1.6 mm), the sensor's back-side part height, the 20 mm hole pitch, the 2.2 mm hole diameter, and the can being exactly centred are the dimensions that came from incomplete sources. They are called out in the [specifications](docs/specifications.md) and they are the first things to measure if a board does not drop in.
+Not checked: a printed fit, whether the nut actually turns on your printer, a real Super Mini, a real VL53L0X, or a flash. PCB thickness (1.6 mm), the sensor's back-side part height, the 20 mm hole pitch, the 2.2 mm hole diameter, the can being centered, and the USB shell sitting exactly on the PCB top face are the numbers that did not come from a measurement of these parts. They are called out in the [specifications](docs/specifications.md).

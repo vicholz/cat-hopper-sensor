@@ -2,7 +2,7 @@
 
 A USB-powered time-of-flight sensor that sits in a cat-food hopper lid and reports how full the hopper is to Home Assistant. The sensor looks straight down at the kibble. A large distance means the hopper is empty. A small distance means it is full.
 
-The electronics are an ESP32-C3 Super Mini and a purple GY-VL53L0XV2 (VL53L0X) breakout. Both boards live in a printed case. Only the sensor's emitter/receiver aperture is open to the hopper. The case plugs into a hole in the hopper lid. The hole size is a parameter, because the lid itself is not specified yet.
+The electronics are an ESP32-C3 Super Mini and a purple GY-VL53L0XV2 (VL53L0X) breakout. Both boards live in one printed rectangular case. The sensor sits on the bottom, looking down through a threaded pipe that passes through a hole in the hopper lid. A printed hex nut clamps the lid against the case. USB-C comes out the side.
 
 ## Bill of materials
 
@@ -130,41 +130,61 @@ The case is parametric millimetres in [`hardware/cat-hopper-case.scad`](../hardw
 | Mounting-hole pitch | 20 mm centre to centre | [botnroll](https://www.botnroll.com/en/infrared/2531-vl53l0x-time-of-flight-distance-sensor.html) says "Center hole dimensions: 20mm" on a 25 × 10.7 mm module. Read here as the distance between the two holes. There is no dimensioned drawing |
 | Mounting-hole diameter | 2.2 mm | Taken from the project brief (M2 / 2.2 mm), not from a drawing. A different VL53L0X module (Adafruit's) measured closer to 2.1 mm; this is not that module |
 | Can centred on the PCB | offset 0, 0 | Photos show it near the middle. The opening is 6.2 × 4.0 mm against a 4.4 × 2.4 mm can, so about ±0.9 mm of shift still clears the package. Set `sensor_chip_dx` / `sensor_chip_dy` if yours is off |
-| USB shell width | opening 11.2 mm wide × 4.8 mm tall, bezel wall 0.9 mm | Shell is about 9 × 3.3 mm. The bezel is thin so a connector that only overhangs 0.8 mm still reaches the outside face, and one that overhangs 2 mm sticks out a little. Both should mate |
+| USB-C shell, and where it sits | 8.94 × 3.26 mm, centered on the 18 mm edge, bottom of the shell on the PCB top face | Shell size is the USB Type-C receptacle outline. Height above the PCB (3.2 mm) and the lack of a sideways offset are from the [ink.parts envelope](https://ink.parts/board/ESP32-C3-SuperMini-Generic) (`height-above-pcb` 3.2, `overhang-y` 0). Not measured on a board in hand |
 
 The pin-header row spacing sometimes listed as 15.24 mm is not used. Headers are left off so the case can stay thin.
 
-### Case geometry that follows from those numbers
+### Case
 
-Global clearance `tol` is 0.30 mm. Board pockets grow by that amount. The plug shrinks by that amount relative to the lid hole.
+One rectangular box. USB-C is on the short side. The sensor is on the floor, chip down, centered on a threaded pipe.
 
-| | Variant A, side USB, stacked | Variant B, top USB, ESP vertical | Variant C, side USB, side by side |
-| --- | --- | --- | --- |
-| Body above the lid | 35.6 × 27.6 × 16.6 mm | 35.6 × 25.9 × 26.8 mm | 35.6 × 40.3 × 10.2 mm |
-| Cover snap arms | about 3.4 mm outside the body on three sides | same | same |
-| Snout past the underside of a 3 mm lid | 3.2 mm | 3.2 mm | 3.2 mm |
+| | |
+| --- | --- |
+| Body above the lid face | 39.6 × 33.6 × 15.7 mm |
+| Pipe | 10 mm long, 25 mm crest diameter, 18 mm bore |
+| Walls | 1.8 mm. Board clearance `tol` is 0.30 mm |
+| Sensor seat | 3.0 mm above the lid face. Optical face is 1.0 mm below that (the can height) |
+| ESP32 seat | 9.1 mm above the lid face, so the sensor's back-side parts (2 mm keepout) and a 2.5 mm wire gap sit under it |
 
-The optical opening is 6.2 × 4.0 mm at the can and flares at 15° (the 12.5° field-of-view half-angle plus 2.5°). With the default lid it leaves the snout at about 10.4 × 8.2 mm. The rest of the sensor PCB, including the holes and the regulator, stays behind plastic.
+The ESP32 shelves stand beside the sensor, at |y| ≥ 9 mm. The sensor PCB only reaches |y| = 5.35 mm, so nothing that holds the ESP32 rises out of the sensor's footprint or crosses the optical path. Both boards run the same way: long axis across the case, USB toward the opening.
 
-Walls are 1.8 mm. The sensor sits on a floor 3.0 mm above the lid's top face, which leaves 2.5 mm of plastic under an M2 self-tapping pilot (1.65 mm drill, stopped 0.45 mm short of the outside face).
+The optical window is 6.2 × 4.0 mm at the can (the package is 4.40 × 2.40 mm) and opens at 15°, which is the 12.5° field-of-view half-angle plus 2.5°. Over the 10 mm pipe plus the floor, that cone's corner sits on a circle of radius 8.08 mm. The bore is 18 mm across (radius 9 mm), so the cone clears the wall by about 0.9 mm. A 25 mm outside diameter is enough: the thread root is 22.83 mm across, which still leaves about 2.4 mm of wall outside an 18 mm bore. The exported STL was ray-checked: the axis is open from the pipe tip up through the can pocket, and the pocket is the 6.2 mm window right up to the PCB seat.
 
-Snaps hold both boards by the PCB outline, which is the dimension vendors actually publish. M2 pilots are also generated, at the estimated 20 mm pitch, so a module whose holes match can be screwed down as well. If a screw misses the hole, measure the real pitch, set `sensor_hole_pitch`, and reprint — or leave the screws out. The snaps do not depend on the holes. Set `use_sensor_screws = false` to omit the pilots. Screws are the more repeatable clamp *if* the pitch is right; the snaps are the retention that survives a wrong pitch. Both are in the model because the pitch is the number we are least sure of.
+### USB-C opening
 
-## Lid interface
+The through-hole is a stadium (obround): straight section with semicircular ends, 9.44 mm wide and 3.76 mm tall. That is the 8.94 × 3.26 mm shell plus 0.50 mm (`usb_extra`), 0.25 mm a side. A second, larger stadium (about 11.2 × 5.4 mm) is only the outer 0.85 mm of the wall, so the plug nose has a lead-in. The cable overmold stays outside.
 
-The plug is round by default and fits an 18 mm hole in a 3 mm lid, with 0.30 mm of clearance on the diameter (plug OD 17.7 mm). Three tongues in the plug wall flex inward and catch the underside of the lid. A rectangular hole is the other option (`lid_hole_shape = "rect"`, then `lid_hole_x` and `lid_hole_y`).
+Position, relative to the lid face (z = 0) and the case centerline:
 
-When the real lid is known, change only these, then re-export the case and `test_lid`:
+| | |
+| --- | --- |
+| Lateral | y = 0. The shell is centered on the 18 mm PCB edge (ink.parts records no Y overhang). The board is centered in the case, so the opening is centered on the case too. Each side of an 8.94 mm shell on an 18 mm edge has 4.53 mm of PCB |
+| Height of the opening center | 12.33 mm above the lid face |
+| Above the ESP32 seat | 3.23 mm. The seat is at 9.10 mm. Shell bottom is the PCB top, one board thickness (1.60 mm, estimated) above the seat. Center is half a shell (1.63 mm) above that |
+| Wall in front of the shell | 0.85 mm (`usb_lip`), measured from the inner face. A connector that overhangs the PCB by 0.8 mm (ink.parts) ends about 0.15 mm proud of that lip. One that overhangs by about 2 mm (sigmdel) sticks out by about 1 mm. Both can take a plug |
 
-| Parameter | Default | What it is |
-| --- | --- | --- |
-| `lid_hole_shape` | `"round"` | `"round"` or `"rect"` |
-| `lid_hole_d` | `18` | Round hole diameter, mm |
-| `lid_hole_x`, `lid_hole_y` | `28`, `16` | Rectangular hole, mm. Ignored for a round hole |
-| `lid_thickness` | `3` | Lid thickness the hooks are spaced for, mm |
-| `plug_protrusion` | `3.2` | How far the snout sticks past the underside of the lid, mm |
-| `tol` | `0.30` | Printer clearance. Raise it if the plug will not enter |
+### Thread, nut, and lid
 
-The default 18 mm hole keeps the cone clear up to roughly a 6 mm lid. Thicker than that and OpenSCAD's `assert` stops the render and tells you how big the hole has to be. A longer snout (`plug_protrusion`) pushes the nearest kibble further from the can, which helps the "full" reading, and it also widens the exit. Same assert.
+ISO-like 60° profile, single start, generated in the OpenSCAD file (no third-party thread library). Fundamental triangle height H = (√3/2) × pitch, tooth depth (5/8)H.
 
-`hardware/stl/test_lid.stl` is a 90 mm plate of thickness `lid_thickness` with that hole, so the snap can be checked before the hopper lid exists. Reprint it whenever the lid parameters change. The test lid's hole is the nominal hole; the plug is the part that carries `tol`.
+| | Default |
+| --- | --- |
+| Major (crest) diameter | 25 mm |
+| Pitch | 2 mm |
+| Tooth depth | 1.083 mm |
+| Root diameter | 22.83 mm |
+| Nut across flats | 32 mm |
+| Nut thickness | 5 mm |
+| Radial clearance, nut only | 0.25 mm (`thread_clearance`). The pipe crests stay at 25 mm; the nut is the loose part |
+| Lid hole | 25.8 mm (`pipe_od` + `lid_hole_clearance` 0.8 mm) |
+| Maximum lid thickness | 5 mm. The pipe is 10 mm and the nut needs its full 5 mm of thread past the lid. A thinner lid just screws the nut further on |
+
+`hardware/stl/test_lid.stl` is an 84 mm plate, `lid_thickness` thick (default 3 mm), with that 25.8 mm hole.
+
+### How the boards are held
+
+Sensor: a snap at each short end of the PCB, plus M2 pilots (1.65 mm, about 2.5 mm deep, stopping above the pipe) on the estimated 20 mm hole pitch. Set `use_sensor_screws = false` to drop the pilots. If a screw misses, measure the pitch, set `sensor_hole_pitch`, and reprint, or use the snaps alone.
+
+ESP32: two snaps on each long edge, on shelves that come off the side walls outside the sensor. The USB-end of those shelves is left open so the wires (GPIO6/7 on one edge, 3V3 and GND on the other, both near the USB end) can come up from the 2.5 mm gap under the board.
+
+Cover: four M2.5 × 8 mm self-tapping pan-head screws into corner bosses. Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore. A 1.4 mm lip locates the cover. It does not snap.
