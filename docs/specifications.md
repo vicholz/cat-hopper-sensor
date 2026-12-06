@@ -187,4 +187,23 @@ Sensor: a snap at each short end of the PCB, plus M2 pilots (1.65 mm, about 2.5 
 
 ESP32: two snaps on each long edge, on shelves that come off the side walls outside the sensor. The USB-end of those shelves is left open so the wires (GPIO6/7 on one edge, 3V3 and GND on the other, both near the USB end) can come up from the 2.5 mm gap under the board.
 
-Cover: four M2.5 × 8 mm self-tapping pan-head screws into corner bosses. Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore. A 1.4 mm lip locates the cover. It does not snap.
+A rear stop takes the force of plugging in the cable. Two ribs run from the wall opposite the USB opening to the antenna edge of the ESP32. With the defaults the PCB's rear edge is at x = 4.72 mm (case center is 0, USB edge of the PCB is at −17.80 mm) and the stop face is 0.25 mm behind it (`esp_rear_gap`). Pushing a plug in slides the board that 0.25 mm and then the case takes the load, not the snaps. Each rib only touches the outer part of that short edge, from |y| = 6.75 mm to 7.9 mm: outside the sensor (which ends at 5.35 mm) and 1.1 mm in from the long-edge pads, so it does not cover castellations. It rises only to the top of the PCB plus 0.25 mm, so it meets the edge of the board and not the ceramic antenna, which sits on the component face near the middle of that edge. BOOT and RESET are on the component face nearer the USB end, not on this edge. A 45° ramp on the USB side of each rib lets the board drop in from above; the ramp is the top of the rib, so it prints without supports with the pipe on the bed. The ribs stand on the floor only where |y| ≥ 6.75 mm, clear of the bore.
+
+The cover has two short ribs over those same rear corners. They stop `cover_press_gap` (0.20 mm) above the PCB, so they keep the board from lifting without clamping it.
+
+Cover screws: four M2.5 × 8 mm self-tapping pan heads into corner bosses. Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore. A 1.4 mm lip locates the cover. It does not snap.
+
+### Paperclip access to BOOT and RESET
+
+The cover has a 1.35 mm hole (`clip_d`, for a standard paperclip wire of about 0.8–1.0 mm) over each button, with a guide tube molded on the inside. The tube ends `button_gap` (0.80 mm) above the actuator, so screwing the cover down does not hold the button in. With the estimated 2.4 mm actuator the tube is 1.8 mm long. The cover prints plate-down, tubes upward, so the tubes need no supports. B and R are engraved on the outside face.
+
+There is no dimensioned drawing of the button centers. The positions below are estimated from photographs of the common Super Mini (USB at one short edge, component side up) and from the olerast pinout, which places the BOOT button on GPIO9. They are parameters. Expect to nudge them by a millimetre or two once you have the board; clones are not identical. Tolerance versus a real board is about ±1.5 mm.
+
+Case frame: USB edge of the PCB at x = −17.80 mm, antenna toward +x. +Y is the long edge that carries 5V, GND, 3V3 and GPIO0–4, which is on your right when the USB connector faces you and you look at the parts.
+
+| Button | From the USB edge of the PCB | Case Y | Why this guess |
+| --- | --- | --- | --- |
+| BOOT | 13.5 mm (`boot_from_usb`) | −4.8 mm (`boot_y`) | On the GPIO9 side, past the USB shell, beside the module rather than on it |
+| RESET | 10.0 mm (`rst_from_usb`) | +4.8 mm (`rst_y`) | Nearer the USB connector, on the 5V side, beside the shell rather than under it |
+
+The guide tubes are 3.15 mm outside diameter, so at these centers they clear the USB shell (about 8.94 mm wide and roughly 6–7 mm onto the PCB, both of those figures estimated), the rear stop, and the 5 mm ESP32-C3 package if it sits near the middle of the board. `button_h` (2.4 mm) is the guessed height of a 3×4×2.5 mm tact switch and is not from a drawing. If a tube lands on the button, increase `button_h` or `button_gap`.

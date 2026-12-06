@@ -72,6 +72,32 @@ aperture_y = 4.00;
 cone_half = 15;        // 12.5 deg FoV half-angle plus 2.5 deg
 air_gap = 0.30;
 
+/* [ESP32 retention] */
+// PCB USB edge to the inner wall. The rear stop is placed so the remaining
+// travel, when a cable is pushed in, is just esp_rear_gap.
+esp_usb_inset = 0.20; // [0:0.05:1]
+esp_rear_gap = 0.25;  // [0:0.05:1.5]
+// Cover ribs stop this far above the PCB top. 0 would clamp the board.
+cover_press_gap = 0.20; // [0:0.05:1.5]
+
+/* [BOOT / RESET paperclip guides] */
+// Hole for a standard paperclip wire (~0.8–1.0 mm). 1.35 leaves room.
+clip_d = 1.35; // [1.0:0.05:2.0]
+// Air between the end of the guide tube and the top of the button.
+button_gap = 0.80; // [0.3:0.1:2]
+// Actuator height above the PCB top. ESTIMATE: a common 3×4×2.5 mm SMD tact
+// switch. Not on a drawing. Raise button_h if the tube hits the button.
+button_h = 2.40; // [1:0.1:4]
+// Button centers, mm from the USB edge of the PCB toward the antenna,
+// and in case Y. +Y is the long edge with 5V, GND, 3V3, GPIO0–4
+// (on your right when the USB connector faces you and you look at the parts).
+// ESTIMATED from photos of the common Super Mini, not a dimensioned drawing.
+// See docs/specifications.md. Shift these if a paperclip misses.
+boot_from_usb = 13.5; // [4:0.5:20]
+boot_y = -4.8;        // GPIO9 side
+rst_from_usb = 10.0;  // [3:0.5:18]
+rst_y = 4.8;          // 5V side
+
 /* [Part] */
 part = "case"; // [case, cover, nut, test_lid, section]
 
@@ -90,7 +116,10 @@ pilot_d = 1.65;
 ix0 = -18; ix1 = 18;
 iy0 = -15; iy1 = 15;
 // ESP32 USB edge, just inside the -X wall. Antenna points +X.
-esp_x0 = ix0 + 0.20;
+esp_x0 = ix0 + esp_usb_inset;
+// Antenna-edge of the PCB, then the face the rear stop presents.
+function esp_rear_x() = esp_x0 + esp_l;
+function esp_stop_x() = esp_rear_x() + esp_rear_gap;
 esp_seat = seat_z + sens_t + sens_back + wire_gap; // 9.1
 body_h = esp_seat + esp_t + esp_comp + 1.6;        // room above the USB shell
 
@@ -131,6 +160,13 @@ module report() {
            " center z ", usb_zc, " above the lid face, y offset 0"));
   echo(str("USB center is ", esp_t + usb_shell_h / 2,
            " mm above the ESP32 seat (shell bottom = PCB top)"));
+  echo(str("ESP rear edge x ", esp_rear_x(), " stop face x ", esp_stop_x(),
+           " gap ", esp_rear_gap, " mm"));
+  echo(str("BOOT from USB edge ", boot_from_usb, " y ", boot_y,
+           "; RST from USB edge ", rst_from_usb, " y ", rst_y,
+           " (estimates)"));
+  echo(str("guide tube length ",
+           body_h - (esp_seat + esp_t + button_h) - button_gap, " mm"));
   assert(pipe_bore / 2 > need_r + 0.35,
          str("Bore clips the FoV cone. Need pipe_bore > ", 2 * (need_r + 0.35)));
   assert(pipe_r_minor() > pipe_bore / 2 + 1.2,
@@ -282,10 +318,39 @@ module esp_supports() {
                s * y_edge - (s > 0 ? 0 : reach + 0.4),
                1.2])
       cube([shelf_x1 - shelf_x0, reach + 0.4, esp_seat - 1.2]);
-    for (u = [0.48, 0.78])
+    for (u = [0.48, 0.72])
       translate([esp_x0 + esp_l * u, s * y_edge, esp_seat])
         rotate([0, 0, s > 0 ? 90 : -90])
           edge_snap(esp_t);
+  }
+}
+
+// Two ribs from the wall opposite the USB opening, bearing on the antenna
+// edge of the ESP32. They sit outside the sensor (|y| > 5.35) and inboard
+// of the long-edge pads, and they only rise to the top of the PCB so the
+// antenna and the buttons, which are on the component face, stay clear.
+// The board drops in from above; a 45° ramp on the USB side of each rib
+// nudges it toward the connector as it seats.
+module esp_rear_stops() {
+  y_in = sens_w / 2 + 1.4;     // 6.75, clear of the 10.7 mm sensor
+  y_out = esp_w / 2 - 1.1;     // 7.9, 1.1 mm in from the castellated edge
+  yw = y_out - y_in;
+  x_face = esp_stop_x();
+  h = esp_t + 0.25;
+  for (s = [-1, 1]) {
+    y0 = s > 0 ? y_in : -y_out;
+    // Web from the back wall to the contact face. Outside the sensor in Y,
+    // so it can stand on the floor without crossing the optical path.
+    translate([x_face, y0, 1.4])
+      cube([ix1 + 0.35 - x_face, yw, esp_seat - 1.4 + 0.02]);
+    // Face the PCB actually bears on, only as tall as the board.
+    translate([x_face, y0, esp_seat - 0.02])
+      cube([1.8, yw, h]);
+    // 45° lead-in on the USB side, so a board lowered onto it slides forward.
+    translate([x_face, y0 + yw, esp_seat])
+      rotate([90, 0, 0])
+        linear_extrude(yw)
+          polygon([[0, 0], [0, h], [-h, 0]]);
   }
 }
 
@@ -340,15 +405,23 @@ module case() {
     case_body();
     sensor_snaps();
     esp_supports();
+    esp_rear_stops();
     corner_bosses();
   }
 }
 
 // ---------------------------------------------------------------------------
+// Cover prints outer-face down. Turning it over about the case X axis
+// (notch stays on the USB side) mirrors Y, so button features use -Y.
+function cover_y(case_y) = -case_y;
+
 module cover() {
   ox0 = ix0 - wall; oy0 = iy0 - wall;
   ox1 = ix1 + wall; oy1 = iy1 + wall;
   brim = lip_gap + lip_t;
+  tube = body_h - (esp_seat + esp_t + button_h) - button_gap;
+  od = clip_d + 1.8;
+  press_len = body_h - (esp_seat + esp_t) - cover_press_gap;
   difference() {
     union() {
       linear_extrude(cover_t)
@@ -361,6 +434,17 @@ module cover() {
             rounded_rect(ox0 - lip_gap, oy0 - lip_gap, ox1 + lip_gap, oy1 + lip_gap,
                          max(corner_r - lip_gap, 0.4));
           }
+      // Guide tubes. They point up in this pose and down onto the buttons
+      // once the cover is flipped on. Ends stay button_gap above the actuator.
+      if (tube > 0.4)
+        for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
+          translate([esp_x0 + p[0], cover_y(p[1]), cover_t - 0.05])
+            cylinder(d = od, h = tube + 0.05, $fn = 24);
+      // Ribs that land just above the ESP32 rear corners and stop it lifting.
+      if (press_len > 0.4)
+        for (s = [-1, 1])
+          translate([esp_rear_x() - 3.2, cover_y(s * 7.3) - 1.1, cover_t - 0.02])
+            cube([2.6, 2.2, press_len]);
     }
     for (sx = [-1, 1], sy = [-1, 1]) {
       translate([sx * boss_x, sy * boss_y, -0.2])
@@ -371,7 +455,23 @@ module cover() {
     // Notch on the USB side so the cover goes on the right way around.
     translate([ox0 - brim - 0.2, -4, cover_t])
       cube([brim + lip_gap + 0.4, 8, lip_h + 0.2]);
+    // Paperclip bores, through the plate and the guide tube.
+    for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
+      translate([esp_x0 + p[0], cover_y(p[1]), -0.3])
+        cylinder(d = clip_d, h = cover_t + max(tube, 0) + 0.8, $fn = 24);
+    // Engraved B / R on the outer face. Mirrored in Y so they read correctly
+    // after the cover is turned over.
+    cover_letter(esp_x0 + boot_from_usb, cover_y(boot_y), "B");
+    cover_letter(esp_x0 + rst_from_usb, cover_y(rst_y), "R");
   }
+}
+
+module cover_letter(xc, yc, letter) {
+  translate([xc, yc - 2.7, -0.05])
+    mirror([0, 1, 0])
+      linear_extrude(0.50)
+        text(letter, size = 2.4, font = "DejaVu Sans:style=Bold",
+             halign = "center", valign = "center");
 }
 
 module nut() {

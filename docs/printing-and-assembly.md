@@ -70,13 +70,13 @@ Parameters, all at the top of the OpenSCAD file:
 2. Peel the film off the VL53L0X.
 3. Solder four 60 mm wires. No pin headers. Flush-cut the leads on the sensor face so they do not enter the hole.
 4. Snap the sensor in, can down, over the rectangular window. Add M2 screws if they find the pilots.
-5. Snap the ESP32 in above it, USB connector in the side opening, component side up, antenna toward the opposite wall. The shelves are on the long sides, outside the sensor.
-6. Tuck the wires into the gap under the ESP32. That gap is open at the USB end, which is where 3V3, GND, GPIO6, and GPIO7 all are.
-7. Set the cover on (the notch marks the USB side) and drive the four M2.5 screws.
+5. Snap the ESP32 in above it, USB connector in the side opening, component side up, antenna toward the opposite wall. Drop it straight down; the ramps on the rear stops nudge it toward the USB opening, and once it is seated those stops are 0.25 mm behind the antenna edge. The shelves and the stops are outside the sensor. The stops meet the short edge inboard of the side pins, and they stay below the antenna on the top face.
+6. Tuck the wires into the gap under the ESP32. That gap is open at the USB end, which is where 3V3, GND, GPIO6, and GPIO7 all are. The rear stops are at the other end.
+7. Set the cover on (the notch, and the B/R holes, mark the USB side) and drive the four M2.5 screws. A paperclip in B reaches BOOT and R reaches RESET. The tubes stop 0.8 mm short of the buttons. Those positions are estimates from photos; shift `boot_from_usb`, `boot_y`, `rst_from_usb`, and `rst_y` if a clip misses. See the specifications.
 8. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and run the nut up until the lid is clamped against the flat bottom of the case.
 
 The antenna has 1.8 mm of plastic over it. That is fine for an access point in the same room. Do not line the case with foil.
 
 ## What was not test-fit
 
-The STLs are single solids. A ray through the exported case is open on the pipe axis from the tip up through the can window, the window at the seat is 6.2 mm wide, the USB opening is a through-hole, and the ESP32 shelves are beside the sensor rather than in it. Nothing here has been printed, and no physical board was measured. Thread fit in particular depends on your printer; `thread_clearance` is the knob.
+The STLs are single solids. A ray through the exported case is open on the pipe axis from the tip up through the can window, the USB opening is a through-hole, both rear stops are solid, and the sensor column and the USB-end wire gap are empty. Nothing here has been printed, and no physical board was measured. Button centers are photo estimates, about ±1.5 mm. Thread fit and button aim are the two things to check on the first print; `thread_clearance` and the `boot_*` / `rst_*` parameters are the knobs.
