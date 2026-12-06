@@ -21,8 +21,14 @@ shot() {
 
 shot case case-iso.png "0,0,0,58,0,28,0"
 shot case case-bottom.png "0,0,0,180,0,0,0"
-shot case case-usb.png "0,0,0,8,0,270,0"
-shot section case-section.png "0,0,0,88,0,0,0"
-shot cover cover.png "0,0,0,55,0,25,0"
+shot case case-top.png "0,0,0,0,0,0,0"
+# Face-on USB stadium, and a section that shows the pipe bore.
+xvfb-run -a openscad --render -o hardware/preview/case-usb.png \
+  --imgsize=1400,1000 --colorscheme=Tomorrow --projection=ortho \
+  --camera="-80,0,12,-19,0,12" -D 'part="case"' "$SCAD"
+xvfb-run -a openscad --render -o hardware/preview/case-section.png \
+  --imgsize=1400,1000 --colorscheme=Tomorrow --projection=ortho \
+  --camera="0,120,2,0,0,-2" -D 'part="section"' "$SCAD"
+shot cover cover.png "0,0,0,55,0,40,0"
 shot nut nut.png "0,0,0,60,0,30,0"
 shot test_lid test-lid.png "0,0,0,55,0,25,0"

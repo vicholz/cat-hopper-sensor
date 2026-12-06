@@ -28,6 +28,8 @@ The pipe is 25 mm across the crests and has an 18 mm bore. The sensor looks stra
 
 The window at the can is 6.2 × 4.0 mm and opens at 15°, wider than the 25° field of view, so the pipe wall does not clip it. That was checked on the exported STL: the axis is empty from the pipe tip through the can pocket.
 
+Two ribs behind the ESP32 take the shove of plugging in a cable. The cover has 1.35 mm holes, marked B and R, with short tubes that guide a paperclip onto BOOT and RESET. Those button positions are estimates from photos of the common Super Mini, not a dimensioned drawing; the four `boot_*` and `rst_*` numbers in the OpenSCAD file move them.
+
 ## Bill of materials
 
 | Qty | Part |
@@ -145,8 +147,8 @@ The cover is held by four M2.5 × 8 mm self-tapping screws into the corner bosse
 2. Peel the film off the VL53L0X.
 3. Solder the four wires. No headers. Flush-cut the leads on the sensor face.
 4. Snap the sensor in, can down, over the rectangular window. Add the M2 screws if they find the holes. The 20 mm hole pitch is estimated; the snaps hold the board either way.
-5. Snap the ESP32 in above it, USB connector in the side opening, component side up. The shelves that hold it sit beside the sensor, not on top of it.
-6. Tuck the wires into the gap under the ESP32 and screw the cover on with four M2.5 × 8 mm screws. The notch in the cover is the USB side.
+5. Snap the ESP32 in above it, USB connector in the side opening, component side up. Two ribs behind the antenna edge stop the board when a cable is plugged in. They sit beside the sensor, not on it.
+6. Tuck the wires into the gap under the ESP32 and screw the cover on with four M2.5 × 8 mm screws. The notch is the USB side. B and R on the cover are paperclip guides to the BOOT and RESET buttons.
 7. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and tighten the nut until the lid is clamped against the bottom of the case.
 
 ## Calibrate
