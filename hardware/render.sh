@@ -31,8 +31,10 @@ xvfb-run -a openscad --render -o hardware/preview/case-section.png \
   --imgsize=1400,1000 --colorscheme=Tomorrow --projection=ortho \
   --camera="0,120,2,0,0,-2" -D 'part="section"' "$SCAD"
 shot cover cover.png "0,0,0,55,0,40,0"
-# Cover as printed: outer face on the bed, legs toward +Z. This looks down
-# on those legs (the underside, once the cover is turned over onto the case).
+# Outer face. In the model that face is on the bed (z = 0), so this looks up at it.
+shot cover cover-top.png "0,0,0,180,0,0,0"
+# Cover as printed: outer face on the bed, the chip leg toward +Z. This looks
+# down on that leg (the underside, once the cover is turned over onto the case).
 shot cover cover-underside.png "0,0,0,22,0,28,0"
 shot nut nut.png "0,0,0,60,0,30,0"
 shot test_lid test-lid.png "0,0,0,55,0,25,0"

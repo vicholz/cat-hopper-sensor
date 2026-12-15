@@ -28,11 +28,11 @@ The pipe is 25 mm across the crests and has an 18 mm bore. The sensor chip, not 
 
 The window at the can is 6.25 × 4.25 mm and opens at 15°, wider than the 25° field of view, so the pipe wall does not clip it. That was checked on the exported STL: the axis is empty from the pipe tip through the can pocket.
 
-The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame is open, 14.65 mm across, so the sensor (25 × 12.75 mm with its tabs) drops in from the top and a screwdriver reaches both M3 screws. Corner stops at the antenna end take the shove of a USB plug. The cover has a 5 mm leg over the chip and four smaller legs so the board cannot lift out, plus 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Each button is centered on one side edge of the USB-C shell, 3 mm behind the shell's inner end. With a 7.35 mm shell and the measured 2 mm overhang, that is 8.35 mm from the PCB's USB edge and 4.47 mm either side of the connector. BOOT is the TX side and RESET is the 5V side, from the besi silkscreen.
+The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame is open, 14.65 mm across, so the sensor (25 × 12.75 mm with its tabs) drops in from the top and a screwdriver reaches both M3 screws. Corner stops at the antenna end take the shove of a USB plug. The cover has one 5 mm leg over the chip. It is 3.61 mm long and reaches 0.35 mm past the chip top, so the cover screws press the module down. It also has 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Each button is centered on one side edge of the USB-C shell, 3 mm behind the shell's inner end. With a 7.35 mm shell and the measured 2 mm overhang, that is 8.35 mm from the PCB's USB edge and 4.47 mm either side of the connector. BOOT is the TX side and RESET is the 5V side, from the besi silkscreen.
 
-![Cover, from the outside](hardware/preview/cover.png)
+![Cover, outer face](hardware/preview/cover-top.png)
 
-![Cover underside, legs toward you](hardware/preview/cover-underside.png)
+![Cover underside, the chip leg toward you](hardware/preview/cover-underside.png)
 
 ## Bill of materials
 
@@ -151,7 +151,7 @@ The cover is held by four M2.5 × 8 mm self-tapping screws into the corner bosse
 2. Peel the film off the VL53L0X. Keep the header. Trim the pin tails to 2 mm.
 3. Lower the sensor in from the top, can down, header toward the side the ESP32's 3V3 edge will use. The open middle of the ESP32 frame clears the 25 × 12.75 mm board, the tabs, and the header. Two snaps on the far long edge catch it. Drive the two M3 screws through the tab holes; the opening is clear above both of them. The chip is on the pipe axis. The PCB is not.
 4. Solder the four wires. They loop in the open middle between the header and the ESP32 pads.
-5. Drop the ESP32 onto the ledge, component side up, USB shell through the side opening. It rests on 1.8 mm of ledge under each long edge. Corner stops 0.25 mm behind the antenna edge take the plug. Screw the cover on with four M2.5 × 8 mm screws. The wide notch is the USB side. The 5 mm leg stops just above the chip. B and R are paperclip guides to BOOT and RESET.
+5. Drop the ESP32 onto the ledge, component side up, USB shell through the side opening. It rests on 1.8 mm of ledge under each long edge. Corner stops 0.25 mm behind the antenna edge take the plug. Screw the cover on with four M2.5 × 8 mm screws. The wide notch is the USB side. The 5 mm leg presses 0.35 mm into the top of the chip. B and R are paperclip guides to BOOT and RESET.
 6. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and tighten the nut until the lid is clamped against the bottom of the case.
 
 ## Calibrate

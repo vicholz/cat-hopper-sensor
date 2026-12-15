@@ -65,8 +65,7 @@ Parameters, all at the top of the OpenSCAD file:
 | `usb_proud` | 0.15 | How far the shell face sits outside the outer wall |
 | `esp_rear_gap` | 0.25 | Air between the antenna edge and the corner stops |
 | `esp_lip` | 1.8 | Width of the ledge under each long edge of the ESP32 |
-| `chip_leg_gap` | 0.15 | Air between the 5 mm leg and the top of the ESP32 chip. `0` is light contact |
-| `cover_press_gap` | 0.20 | Air between the four smaller legs and the PCB |
+| `chip_leg_gap` | −0.35 | The 5 mm leg passes the chip top by this much, so the cover presses the module. Positive would be air |
 | `usb_shell_len` | 7.35 | Assumed USB-C shell length. On-board depth is this minus the 2 mm overhang |
 | `button_behind_shell` | 3 | Measured: button centers behind the inner end of the shell |
 | `boot_from_usb`, `boot_y`, `rst_from_usb`, `rst_y` | 8.35, −4.47, 8.35, 4.47 | Derived. Y is from the ESP32 centerline. See specifications |
@@ -79,11 +78,11 @@ Parameters, all at the top of the OpenSCAD file:
 4. Drive the two M3 screws. Both holes (x = ±10 mm, y = 2.125 mm) are in the open middle, so a screwdriver comes straight down.
 5. Solder the four 60 mm wires to VIN, GND, SDA, and SCL. GPIO1 and XSHUT stay open. The loop lives in the open middle, from the header up to where the ESP32 pads will be.
 6. Drop the ESP32 onto the ledge, component side up, USB shell through the side opening, and solder the other end of each wire if it is not already on the pads. Each long edge rests on 1.8 mm of ledge (castellations included). A wall 1.1 mm thick and 1.2 mm tall stands just outside each long edge. Two stops at the antenna corners, 0.25 mm behind the PCB, take the plug. They do not cross the opening, because the sensor's tabs reach past the antenna end of the ESP32.
-7. Set the cover on (the wide notch is the USB side) and drive the four M2.5 screws. The 5 mm leg stops 0.15 mm above the ESP32 chip. The four smaller legs stop 0.20 mm above the PCB. A paperclip in B reaches BOOT and R reaches RESET. The holes are 8.35 mm from the USB edge of the PCB and 4.47 mm either side of the connector. If a clip misses, change `usb_shell_len` or `button_behind_shell`.
+7. Set the cover on (the wide notch is the USB side) and drive the four M2.5 screws. The one 5 mm leg is 3.61 mm long and presses 0.35 mm into the top of the ESP32 chip. A paperclip in B reaches BOOT and R reaches RESET. The holes are 8.35 mm from the USB edge of the PCB and 4.47 mm either side of the connector. If a clip misses, change `usb_shell_len` or `button_behind_shell`.
 8. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and run the nut up until the lid is clamped against the flat bottom of the case.
 
 The antenna has 1.8 mm of plastic over it. That is fine for an access point in the same room. Do not line the case with foil.
 
 ## What was not test-fit
 
-The STLs are single solids. Rays through the exported case are open on the pipe axis from the tip up through the 6.25 × 4.25 mm window, the header pocket is 2 mm deep and still has floor under it, the USB opening is a through-hole, and a downward ray through every corner of the 25 × 12.75 mm sensor and through both M3 screws hits the floor rather than the ledge. The ledge top is at 9.6 mm and its underside is a 45° chamfer. The cover mesh has the 5 mm leg, the four smaller legs, and the two 1.35 mm holes. Nothing here has been printed. The button holes follow the measured 3 mm offset and the shell's side edges; the 7.35 mm shell length and which side is BOOT are the remaining guesses, along with the button height. Thread fit and button aim are the two things to check on the first print.
+The STLs are single solids. Rays through the exported case are open on the pipe axis from the tip up through the 6.25 × 4.25 mm window, the header pocket is 2 mm deep and still has floor under it, the USB opening is a through-hole, and a downward ray through every corner of the 25 × 12.75 mm sensor and through both M3 screws hits the floor rather than the ledge. The ledge top is at 9.6 mm and its underside is a 45° chamfer. The cover mesh has the one 5 mm leg and the two 1.35 mm holes. Nothing here has been printed. The button holes follow the measured 3 mm offset and the shell's side edges; the 7.35 mm shell length and which side is BOOT are the remaining guesses, along with the button height. Thread fit and button aim are the two things to check on the first print.

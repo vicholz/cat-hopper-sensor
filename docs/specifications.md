@@ -176,7 +176,7 @@ The rear stop is two blocks at the antenna corners, not a wall across the openin
 
 Wires are soldered after the sensor is screwed down and before the ESP32 is set on the ledge. They loop in the open middle. There is no floor and no wire slot under the ESP32.
 
-The cover stops the board popping up. A 5 mm diameter leg is centered on the chip, 8 mm from the antenna edge (case x = −2.45 mm, y = 2.125 mm, the ESP32 centerline). It stops `chip_leg_gap` (0.15 mm) above the 1 mm chip, so screwing the cover down does not pinch the module. Set the gap to 0 for light contact. Four more legs, 3.2 mm diameter, stop `cover_press_gap` (0.20 mm) above the PCB, 6.5 mm either side of the ESP32 centerline: two at 13.5 mm from the USB edge and two 3.4 mm in from the antenna edge. The chip leg is 3.11 mm long; the PCB legs are 4.06 mm long.
+The cover stops the board popping up with one leg. It is 5 mm in diameter, centered on the chip, 8 mm from the antenna edge (case x = −2.45 mm, y = 2.125 mm, the ESP32 centerline). The leg is 3.61 mm long. `chip_leg_gap` is −0.35 mm, so the end is 0.35 mm past the 1 mm chip top and the cover screws press the module down. That is 0.5 mm longer than the earlier leg, which stopped 0.15 mm short of the chip.
 
 Cover screws: four M2.5 × 8 mm self-tapping pan heads into corner bosses at (± the USB and antenna ends, |y| = 12.8 mm). Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore.
 
@@ -217,7 +217,9 @@ The cover has a 1.35 mm hole (`clip_d`) over each button, with a short guide tub
 
 The buttons were measured on the board: one on each side of the USB-C shell, centered on that side's edge, about 3 mm behind the shell's inner end. The shell is 8.94 mm wide, so the edges are 4.47 mm either side of the connector center. The connector center is the ESP32 centerline, case y = 2.125 mm. The shell sticks out 2 mm. Its length is taken as 7.35 mm, so 5.35 mm of it sits on the PCB and the buttons are 8.35 mm from the PCB's USB edge. Case x of both holes is −17.95 + 8.35 = −9.60 mm.
 
-The guide tube is 3.15 mm across. Its nearest point is 1.4 mm clear of the back of the shell and 2.4 mm clear of the nearest cover leg (the legs are 13.5 mm from the USB edge and 6.5 mm off the centerline; the 5 mm chip leg is farther still).
+The cover is drawn in case coordinates and then mirrored in Y. Turning it over about the case X axis mirrors Y again, so the holes, the chip leg, the screw holes and the USB notch all land back on those case coordinates. The notch is centered on y = 2.125, the same line as the USB opening and as the midpoint of the two holes. OpenSCAD checks that midpoint on every render.
+
+The guide tube is 3.15 mm across. Its nearest point is 1.4 mm clear of the back of the shell and about 4.4 mm clear of the 5 mm chip leg.
 
 | Button | From the USB edge of the PCB | Board Y | Case Y | Side |
 | --- | --- | --- | --- | --- |

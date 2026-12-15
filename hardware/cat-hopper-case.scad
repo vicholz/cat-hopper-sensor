@@ -114,18 +114,14 @@ wire_gap = 3.00;           // air between the sensor parts and the underside of 
 // than the sensor on each side; 1.8 mm of that is the ledge, and the rest is
 // the gap the sensor drops through. Castellations may sit on the ledge.
 esp_lip = 1.80; // [1.2:0.1:2.4]
-// Cover legs stop this far above the PCB. The chip leg uses chip_leg_gap
-// instead, so it does not clamp the module.
-cover_press_gap = 0.20; // [0:0.05:1.5]
 // 5 mm leg on the chip. Its center is 8 mm from the antenna edge (the end
-// opposite USB) and on the board centerline. 0.15 mm of air: the leg stops
-// the board lifting and does not pinch the 1 mm chip when the cover is screwed
-// down. Set this to 0 for light contact.
+// opposite USB) and on the board centerline. Negative gap is a press into
+// the chip: -0.35 mm means the leg is 0.35 mm past the chip top, so the
+// cover screws clamp the module down. It was 0.15 mm of air, then lengthened
+// 0.5 mm.
 chip_leg_d = 5.0;
 chip_leg_from_rear = 8.0;
-chip_leg_gap = 0.15; // [0:0.05:1]
-// Smaller legs, on the PCB, so the USB end and the corners cannot lift.
-side_leg_d = 3.2;
+chip_leg_gap = -0.35; // [-1:0.05:1]
 
 /* [BOOT / RESET paperclip guides] */
 clip_d = 1.35; // [1.0:0.05:2.0]
@@ -248,9 +244,8 @@ module report() {
            " opening ", lip_inner(1) - lip_inner(-1), " mm across"));
   echo(str("chip leg d ", chip_leg_d, " at x ", chip_leg_x(),
            " y ", esp_cy(), " gap ", chip_leg_gap,
-           " length ", body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap));
-  echo(str("side leg d ", side_leg_d, " gap ", cover_press_gap,
-           " length ", body_h() - (esp_seat() + esp_t) - cover_press_gap));
+           " (negative overlaps the chip) length ",
+           body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap));
   echo(str("shell length assumed ", usb_shell_len,
            " on-board depth ", usb_shell_len - usb_overhang,
            " buttons ", button_behind_shell, " mm behind that"));
@@ -281,15 +276,25 @@ module report() {
          "+Y cover boss meets the ESP32");
   assert(boss_y_neg + boss_od / 2 < esp_edge(-1) - 0.3,
          "-Y cover boss meets the ESP32");
-  // Guide tube versus the nearest cover leg (13.5 mm from the USB edge,
-  // 6.5 mm off the board center) and versus the back of the USB shell.
+  // The only cover leg is the 5 mm one on the chip, 8 mm from the antenna
+  // edge and on the board centerline. The paperclip tubes sit on the shell
+  // edges, 8.35 mm from the USB edge.
   tube_r = (clip_d + 1.8) / 2;
-  leg_dx = 13.5 - boot_from_usb;
-  leg_dy = 6.5 - usb_shell_w / 2;
-  assert(sqrt(leg_dx * leg_dx + leg_dy * leg_dy) > tube_r + side_leg_d / 2 + 0.8,
-         "Paperclip tube hits a cover leg");
+  leg_dx = (esp_l - chip_leg_from_rear) - boot_from_usb;
+  leg_dy = usb_shell_w / 2;
+  assert(sqrt(leg_dx * leg_dx + leg_dy * leg_dy) > tube_r + chip_leg_d / 2 + 0.8,
+         "Paperclip tube hits the chip leg");
   assert(boot_from_usb - tube_r > (usb_shell_len - usb_overhang) + 0.6,
          "Paperclip tube hits the USB shell");
+  // The cover is mirrored in Y for printing, then turned over about X,
+  // which mirrors Y again. Installed Y is therefore the case Y below.
+  boot_case = esp_cy() + boot_y;
+  rst_case = esp_cy() + rst_y;
+  echo(str("buttons installed case y BOOT ", boot_case, " RST ", rst_case,
+           " midpoint ", (boot_case + rst_case) / 2,
+           " USB opening y ", esp_cy()));
+  assert(abs((boot_case + rst_case) / 2 - esp_cy()) < 0.05,
+         "Paperclip holes are not centered on the USB opening");
 }
 
 // ---------------------------------------------------------------------------
@@ -531,33 +536,35 @@ module case() {
 }
 
 // ---------------------------------------------------------------------------
-// Cover prints outer-face down. Turning it over about the case X axis
-// (notch stays on the USB side) mirrors Y, so features that must land on a
-// case-Y use -Y here.
+// Cover prints outer-face down. Turning it over about the case X axis keeps
+// the notch on the USB side and mirrors Y. The model below is drawn in case
+// coordinates and then mirrored in Y, so that second mirror puts every
+// feature back on its case coordinate. The outline, the screw holes, the
+// chip leg, the paperclip holes and the USB notch all go through that one
+// mirror. Doing it to only some of them is what put the holes off the notch.
 function cover_y(case_y) = -case_y;
 
 module cover_legs() {
-  // 5 mm leg on the chip. Centered on the board, 8 mm from the antenna edge.
+  // One 5 mm leg, on the chip, 8 mm from the antenna edge. Case Y. Negative
+  // chip_leg_gap makes it longer than the air gap, so it presses the chip.
   h_chip = body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap;
-  h_pcb = body_h() - (esp_seat() + esp_t) - cover_press_gap;
   if (h_chip > 0.4)
-    translate([chip_leg_x(), cover_y(esp_cy()), cover_t - 0.02])
+    translate([chip_leg_x(), esp_cy(), cover_t - 0.02])
       cylinder(d = chip_leg_d, h = h_chip, $fn = 40);
-  // Four smaller legs on the PCB, inboard of the ledge and clear of the
-  // buttons and the USB shell.
-  if (h_pcb > 0.4)
-    for (p = [[esp_x0() + 13.5, esp_cy() + 6.5], [esp_x0() + 13.5, esp_cy() - 6.5],
-              [esp_rear_x() - 3.4, esp_cy() + 6.5], [esp_rear_x() - 3.4, esp_cy() - 6.5]])
-      translate([p[0], cover_y(p[1]), cover_t - 0.02])
-        cylinder(d = side_leg_d, h = h_pcb, $fn = 28);
 }
 
 module cover() {
+  mirror([0, 1, 0])
+    cover_in_case_pose();
+}
+
+module cover_in_case_pose() {
   ox0 = ix0 - wall; oy0 = iy0 - wall;
   ox1 = ix1 + wall; oy1 = iy1 + wall;
   brim = lip_gap + lip_t;
   tube = body_h() - (esp_seat() + esp_t + button_h) - button_gap;
   od = clip_d + 1.8;
+  notch_w = usb_shell_w + usb_extra + 3;
   difference() {
     union() {
       linear_extrude(cover_t)
@@ -571,7 +578,7 @@ module cover() {
           }
       if (tube > 0.4)
         for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
-          translate([esp_x0() + p[0], cover_y(esp_cy() + p[1]), cover_t - 0.05])
+          translate([esp_x0() + p[0], esp_cy() + p[1], cover_t - 0.05])
             cylinder(d = od, h = tube + 0.05, $fn = 24);
       cover_legs();
     }
@@ -582,24 +589,26 @@ module cover() {
       translate([p[0], p[1], -0.05])
         cylinder(d = screw_head_d, h = screw_head_h + 0.05, $fn = 28);
     }
-    // USB-side notch, wider than the shell, so the lip does not land on it
-    // and so the cover only fits one way around.
-    translate([ox0 - brim - 0.2, -(usb_shell_w + usb_extra) / 2 - 1.5, cover_t])
-      cube([brim + lip_gap + 0.6, usb_shell_w + usb_extra + 3, lip_h + 0.3]);
+    // Notch centered on the USB opening (case y = esp_cy), not on y = 0.
+    // Wider than the shell so the lip does not land on it, and so the cover
+    // only fits one way around.
+    translate([ox0 - brim - 0.2, esp_cy() - notch_w / 2, cover_t])
+      cube([brim + lip_gap + 0.6, notch_w, lip_h + 0.3]);
     for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
-      translate([esp_x0() + p[0], cover_y(esp_cy() + p[1]), -0.3])
+      translate([esp_x0() + p[0], esp_cy() + p[1], -0.3])
         cylinder(d = clip_d, h = cover_t + max(tube, 0) + 0.8, $fn = 24);
-    cover_letter(esp_x0() + boot_from_usb, cover_y(esp_cy() + boot_y), "B");
-    cover_letter(esp_x0() + rst_from_usb, cover_y(esp_cy() + rst_y), "R");
+    // Letters sit 2.7 mm to +Y of each hole once the cover is on. The outer
+    // mirror flips the glyph; turning the cover over flips it back.
+    cover_letter(esp_x0() + boot_from_usb, esp_cy() + boot_y + 2.7, "B");
+    cover_letter(esp_x0() + rst_from_usb, esp_cy() + rst_y + 2.7, "R");
   }
 }
 
 module cover_letter(xc, yc, letter) {
-  translate([xc, yc - 2.7, -0.05])
-    mirror([0, 1, 0])
-      linear_extrude(0.50)
-        text(letter, size = 2.4, font = "DejaVu Sans:style=Bold",
-             halign = "center", valign = "center");
+  translate([xc, yc, -0.05])
+    linear_extrude(0.50)
+      text(letter, size = 2.4, font = "DejaVu Sans:style=Bold",
+           halign = "center", valign = "center");
 }
 
 module nut() {
