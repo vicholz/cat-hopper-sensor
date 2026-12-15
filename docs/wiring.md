@@ -48,11 +48,11 @@ Super Mini orientation: component side up, USB-C toward you, antenna at the far 
 
 GPIO8 and GPIO9 were the wrong I²C pins on the ESP32-C3 Super Mini (strapping and the blue LED). On this S3 board they are ordinary header pins, and they are the Arduino core's default I²C pair. The pins to stay off are different here: GPIO0, GPIO3, GPIO45, and GPIO46 are sampled at reset, and GPIO19/GPIO20 are USB.
 
-All four wires leave the same long edge. 3V3 and GND are the USB end of that edge. GPIO8 and GPIO9 are the antenna end. The case has a slot under the channel lip at each of those two spots so the wires can drop into the gap under the ESP32 and reach the sensor header, which is on the same side of the case.
+All four wires leave the same long edge. 3V3 and GND are the USB end of that edge. GPIO8 and GPIO9 are the antenna end. Solder them after the sensor is screwed down and before the ESP32 goes onto its ledge. The middle of the case is open between those two steps, so the wires loop there instead of through a slot.
 
 ## Wire length
 
-Cut four 60 mm leads. The boards are a few millimetres apart, and 60 mm leaves a loop so the screwed cover can come off without tugging a pad. 28 AWG silicone tucks through the two slots. There is no reason to go past about 150 mm; 400 kHz I²C on these pull-ups gets marginal on a long floppy lead.
+Cut four 60 mm leads. The boards are a few millimetres apart, and 60 mm leaves a loop in the open middle so the screwed cover can come off without tugging a pad. There is no reason to go past about 150 mm; 400 kHz I²C on these pull-ups gets marginal on a long floppy lead.
 
 Solder the sensor leads on the top of the header (the face that points up, away from the hopper). The tails already point down into the pocket. Do not add a second row of pins.
 

@@ -123,7 +123,7 @@ The case is parametric millimetres in [`hardware/cat-hopper-case.scad`](../hardw
 | Tab holes | 3.35 mm, centers 20 mm apart | M3 clearance. Pilots in the floor are 2.50 mm |
 | VL53L0X can | 5.25 × 3.25 mm, center 8.5 mm from the header long edge and 8 mm from a short side | The case is shifted so this chip, not the PCB, is on the pipe axis |
 | Header pocket | 2 mm deep under the pin row | Tails longer than 2 mm have to be trimmed |
-| ESP32-S3 PCB | 23.5 × 18.25 × 1.2 mm | Drops into the channel |
+| ESP32-S3 PCB | 23.5 × 18.25 × 1.2 mm | Sits on a 1.8 mm ledge. The board is shifted to y = 2.125 mm, the same center as the sensor body, so the ledge clears the drop-in path on both sides |
 | USB-C overhang | 2 mm past the PCB edge | Sets where the stadium sits in the wall |
 | Chip on the ESP32 | 1 mm thick, and the cover leg is centered 8 mm from the end opposite USB | The 5 mm leg lands there |
 
@@ -139,9 +139,9 @@ The 5.25 mm side of the can is drawn along X (the 16 mm axis) and the 3.25 mm si
 
 | Item | Value used | Why it is an estimate |
 | --- | --- | --- |
-| VL53L0X PCB thickness | 1.6 mm | Not remeasured. The snaps and the gap under the ESP32 floor assume it |
+| VL53L0X PCB thickness | 1.6 mm | Not remeasured. The snaps assume it |
 | VL53L0X can height | 1.00 mm | Datasheet. The footprint was measured; the height was not. It sets where the cone starts |
-| Parts on the back of the sensor | 2.0 mm keepout | Not measured. The ESP32 floor is higher than this, and higher than a ~2.4 mm M3 pan head sitting on the tab |
+| Parts on the back of the sensor | 2.0 mm keepout | Not measured. The ledge is higher than this, and higher than a ~2.4 mm M3 pan head sitting on the tab |
 | USB-C shell outline | 8.94 × 3.26 mm, bottom of the shell on the PCB top, centered on the short edge | The receptacle outline and the usual seating. The 2 mm overhang and the 1.2 mm PCB were measured; this stack was not |
 | BOOT and RESET centers | 8.4 mm from the USB edge of the PCB; BOOT at y = −4.15 mm (TX side), RESET at y = +3.85 mm (5V side) | Silkscreen circles in [besi/kicad-esp32s3-supermini](https://github.com/besi/kicad-esp32s3-supermini). That footprint is 24.0 × 18.0 mm against the measured 23.5 × 18.25 mm, and its author drew small parts from a photo. Expect about ±1 mm |
 | Button height | 2.4 mm above the PCB | Not on the footprint. The guide tube stays this far above the PCB, plus a 0.8 mm gap, so a shorter button is still reached by the paperclip |
@@ -153,11 +153,11 @@ One rectangular box. USB-C is on the −X side. The pipe axis is the VL53L0X chi
 
 | | |
 | --- | --- |
-| Body above the lid face | 36.6 × 36.6 × 15.06 mm |
+| Body above the lid face | 36.6 × 38.7 × 15.06 mm |
 | Pipe | 10 mm long, 25 mm crest diameter, 18 mm bore |
-| Walls | 1.8 mm. ESP32 channel clearance `tol` is 0.30 mm (0.15 mm a side) |
+| Walls | 1.8 mm. ESP32 edge clearance `tol` is 0.30 mm (0.15 mm a side) |
 | Sensor seat | 3.0 mm above the lid face. Optical face is 1.0 mm below that (the can height, estimated) |
-| ESP32 seat | 9.6 mm above the lid face. Under it: 1.6 mm PCB (estimated), 2.0 mm part keepout, 3.0 mm wire gap |
+| ESP32 ledge | 9.6 mm above the lid face. Under it: 1.6 mm PCB (estimated), 2.0 mm part keepout, 3.0 mm for wires and the screw heads |
 
 The optical window is 6.25 × 4.25 mm at the can and opens at 15°, which is the 12.5° field-of-view half-angle plus 2.5°. Over the 10 mm pipe plus the floor, that cone's corner sits on a circle of radius 8.18 mm. The bore is 18 mm across (radius 9 mm), so the cone clears the wall by about 0.8 mm. The thread root is 22.83 mm across, which still leaves about 2.4 mm of wall outside the bore. The round bore stops at the lid face. Carrying an 18 mm cylinder up into the floor would meet the header pocket, because the pin row is inside that radius. The cone through the floor is much smaller, so the top of the pipe has a ledge around the window.
 
@@ -167,11 +167,15 @@ The header pocket is 14 mm long and 3.4 mm in from the header edge, 2 mm deep, s
 
 Sensor: two snaps on the long edge opposite the header, plus an M3 self-tapper through each 3.35 mm tab hole into a 2.50 mm pilot. The snaps hold the board while the screws go in. The screws are the clamp.
 
-ESP32: a channel it drops into. Lips along both long edges and a back wall at the antenna end, all only as tall as the 1.2 mm PCB, so wires can leave off the top of the pads. The USB end has no wall. The back wall is the rear stop: the antenna edge is at x = 5.55 mm and the wall face is 0.25 mm behind it (`esp_rear_gap`). Pushing a plug in slides the board that far and then the case takes the load. The old C3 snap fingers and the separate rear-stop ribs are gone.
+ESP32: a ledge, not a floor. The sensor has to go in first, from the top, so the middle of the frame is open. The ESP32 is centered at y = 2.125 mm, the same center as the sensor body. Each of its long edges then hangs 2.75 mm past the 12.75 mm sensor. The ledge uses 1.8 mm of that (`esp_lip`) and leaves 0.95 mm so the board can pass. The opening between the ledges runs from y = −5.2 mm to y = 9.45 mm (14.65 mm). In X it is the whole cavity, from the USB wall to the far wall, which clears the 25 mm tab-to-tab length with 5.5 mm to spare on the USB side and 2.5 mm on the antenna side. Both M3 screws (x = ±10 mm, y = 2.125 mm) are in that opening.
 
-The channel floor is a 1.4 mm plate at z = 9.6 mm, carried by fills outside the sensor and by a rib on the USB side of the sensor tabs. Nothing that holds the ESP32 stands in the bore or on the can. Two slots in the +Y side, under the lip, drop into the gap beneath the floor: one inboard of the USB-end cover boss (GND and 3V3 run along the lip to it), and one under GPIO8/GPIO9 at the antenna end.
+The ledge is 1.4 mm thick where it is flat, and the 1.8 mm it sticks out past the rail under it is a 45° chamfer, so the overhang prints with the pipe on the bed and no supports. A 1.1 mm wall, only as tall as the 1.2 mm PCB, stands 0.15 mm outside each long edge and keeps the board from sliding sideways. The USB end has no wall and no crossbar. A crossbar there would have to bridge the 14.65 mm opening, and a printable chamfer under a span that wide would fill the hole the sensor uses.
 
-The cover stops the board popping up. A 5 mm diameter leg is centered on the chip, 8 mm from the antenna edge (case x = −2.45 mm, y = 0). It stops `chip_leg_gap` (0.15 mm) above the 1 mm chip, so screwing the cover down does not pinch the module. Set the gap to 0 for light contact. Four more legs, 3.2 mm diameter, stop `cover_press_gap` (0.20 mm) above the PCB: two at 13.5 mm from the USB edge and |y| = 7.2 mm, and two 3.4 mm in from the antenna edge at the same |y|. Those miss the buttons, the USB shell, and the channel lips. The chip leg is 3.11 mm long; the PCB legs are 4.06 mm long.
+The rear stop is two blocks at the antenna corners, not a wall across the opening. The sensor tabs reach x = 12.5 mm and the ESP32 ends at x = 5.55 mm, so a full-width wall at the antenna edge would stop the sensor on the way in. Each block bears on 1.8 mm of the antenna edge. The face is at x = 5.80 mm, 0.25 mm behind the PCB (`esp_rear_gap`). Pushing a plug in slides the board that far and then the case takes the load.
+
+Wires are soldered after the sensor is screwed down and before the ESP32 is set on the ledge. They loop in the open middle. There is no floor and no wire slot under the ESP32.
+
+The cover stops the board popping up. A 5 mm diameter leg is centered on the chip, 8 mm from the antenna edge (case x = −2.45 mm, y = 2.125 mm, the ESP32 centerline). It stops `chip_leg_gap` (0.15 mm) above the 1 mm chip, so screwing the cover down does not pinch the module. Set the gap to 0 for light contact. Four more legs, 3.2 mm diameter, stop `cover_press_gap` (0.20 mm) above the PCB, 6.5 mm either side of the ESP32 centerline: two at 13.5 mm from the USB edge and two 3.4 mm in from the antenna edge. The chip leg is 3.11 mm long; the PCB legs are 4.06 mm long.
 
 Cover screws: four M2.5 × 8 mm self-tapping pan heads into corner bosses at (± the USB and antenna ends, |y| = 12.8 mm). Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore.
 
@@ -183,7 +187,7 @@ The shell face sits `usb_proud` (0.15 mm) outside the outer wall. With the measu
 
 | | |
 | --- | --- |
-| Lateral | y = 0. The shell is taken as centered on the 18.25 mm edge |
+| Lateral | y = 2.125 mm. The shell is centered on the ESP32, and the ESP32 is centered on the sensor body rather than on the pipe |
 | Height of the opening center | 12.43 mm above the lid face |
 | Above the ESP32 seat | 2.83 mm. Seat 9.60 mm, plus the 1.20 mm PCB, plus half of the 3.26 mm shell. The opening is 0.25 mm larger than the shell on every side |
 | Wall in front of the shell | The shell crosses the 1.8 mm wall and stands 0.15 mm proud |

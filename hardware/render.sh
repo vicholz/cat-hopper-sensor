@@ -25,7 +25,7 @@ shot case case-top.png "0,0,0,0,0,0,0"
 # Face-on USB stadium. Opening center is z=12.43, outer face x=-19.8.
 xvfb-run -a openscad --render -o hardware/preview/case-usb.png \
   --imgsize=1400,1000 --colorscheme=Tomorrow --projection=ortho \
-  --camera="-80,0,12.4,-19.8,0,12.4" -D 'part="case"' "$SCAD"
+  --camera="-80,2.1,12.4,-19.8,2.1,12.4" -D 'part="case"' "$SCAD"
 # Section on Y=0, through the chip and the pipe.
 xvfb-run -a openscad --render -o hardware/preview/case-section.png \
   --imgsize=1400,1000 --colorscheme=Tomorrow --projection=ortho \

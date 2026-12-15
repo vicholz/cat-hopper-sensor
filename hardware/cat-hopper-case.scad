@@ -106,10 +106,14 @@ cone_half = 15;            // 12.5 deg FoV half-angle plus 2.5 deg
 air_gap = 0.30;
 
 /* [ESP32 channel] */
-// Air behind the antenna edge before the channel's back wall. That wall is
-// the rear stop. The USB end of the channel is open.
+// Air behind the antenna edge before the rear stop. The USB end is open,
+// and so is the middle: the board sits on a lip, not on a floor.
 esp_rear_gap = 0.25; // [0:0.05:1.5]
-wire_gap = 3.00;           // air between the sensor parts and the ESP floor
+wire_gap = 3.00;           // air between the sensor parts and the underside of the lip
+// How much of the ESP32 PCB rests on the ledge. The board is 2.75 mm wider
+// than the sensor on each side; 1.8 mm of that is the ledge, and the rest is
+// the gap the sensor drops through. Castellations may sit on the ledge.
+esp_lip = 1.80; // [1.2:0.1:2.4]
 // Cover legs stop this far above the PCB. The chip leg uses chip_leg_gap
 // instead, so it does not clamp the module.
 cover_press_gap = 0.20; // [0:0.05:1.5]
@@ -152,13 +156,16 @@ cover_t = 2.60;
 lip_h = 1.40;
 lip_t = 1.30;
 lip_gap = 0.25;
-ch_wall = 1.10;                        // channel lip above the ESP floor, PCB-tall
-plate_t = 1.40;                        // ESP floor thickness
+ch_wall = 1.10;                        // locating lip above the ledge, PCB-tall
+plate_t = 1.40;                        // thickness of the flat part of the ledge
 
 // Cavity. Origin is the pipe axis, which is the VL53L0X chip, not the PCB.
+// +Y is taller because the ESP32 is shifted that way (see esp_cy) and the
+// cover bosses have to clear its edge.
 ix0 = -18; ix1 = 15;
-iy0 = -16.5; iy1 = 16.5;
-boss_y = 12.8;
+iy0 = -16.5; iy1 = 18.6;
+boss_y_neg = -12.8;
+boss_y_pos = 14.85;
 boss_x_usb = -14.2;
 boss_x_ant = 11.2;
 
@@ -179,10 +186,17 @@ function esp_x0() = (ix0 - wall) - usb_proud + usb_overhang;
 function esp_rear_x() = esp_x0() + esp_l;
 function esp_stop_x() = esp_rear_x() + esp_rear_gap;
 function esp_seat() = seat_z + sens_t + sens_back + wire_gap;
-function y_pocket() = esp_w / 2 + tol / 2;   // inner face of the channel
+// Same Y as the sensor body. Each long edge of the ESP32 then hangs
+// (esp_w - sens_body_w) / 2 = 2.75 mm past the sensor, which is where the
+// ledge sits. The USB opening moves with this shift.
+function esp_cy() = sens_cy();
+function esp_edge(s) = esp_cy() + s * esp_w / 2;
+// Inner edge of the ledge. s = +1 is the +Y rail, s = -1 the -Y rail.
+function lip_inner(s) = esp_edge(s) - s * esp_lip;
 function body_h() = esp_seat() + esp_t + usb_shell_h + 1.0;
 function usb_zc() = esp_seat() + esp_t + usb_shell_h / 2;
 function chip_leg_x() = esp_rear_x() - chip_leg_from_rear;
+function boss_y(s) = s > 0 ? boss_y_pos : boss_y_neg;
 
 function pipe_r_major() = pipe_od / 2;
 function thread_depth() = (5/8) * thread_pitch * sqrt(3) / 2;
@@ -218,12 +232,15 @@ module report() {
   echo(str("lid hole ", lid_hole_d(), " mm; max lid thickness ", max_lid(), " mm"));
   echo(str("USB shell ", usb_shell_w, " x ", usb_shell_h,
            " opening ", usb_w, " x ", usb_h,
-           " center z ", usb_zc(), " y 0, proud ", usb_proud));
-  echo(str("ESP seat z ", esp_seat(), " PCB usb edge x ", esp_x0(),
-           " rear edge x ", esp_rear_x(), " stop x ", esp_stop_x(),
-           " channel inner half-width ", y_pocket()));
+           " center z ", usb_zc(), " y ", esp_cy(), " proud ", usb_proud));
+  echo(str("ESP seat z ", esp_seat(), " center y ", esp_cy(),
+           " PCB usb edge x ", esp_x0(),
+           " rear edge x ", esp_rear_x(), " stop x ", esp_stop_x()));
+  echo(str("ledge ", esp_lip, " mm under the PCB, inner y ",
+           lip_inner(-1), " to ", lip_inner(1),
+           " opening ", lip_inner(1) - lip_inner(-1), " mm across"));
   echo(str("chip leg d ", chip_leg_d, " at x ", chip_leg_x(),
-           " y 0, gap ", chip_leg_gap,
+           " y ", esp_cy(), " gap ", chip_leg_gap,
            " length ", body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap));
   echo(str("side leg d ", side_leg_d, " gap ", cover_press_gap,
            " length ", body_h() - (esp_seat() + esp_t) - cover_press_gap));
@@ -240,9 +257,17 @@ module report() {
   assert(sens_cy() + sens_body_w / 2 - header_relief_w > aperture_y() / 2 + 1.0,
          "Header pocket runs into the aperture.");
   assert(esp_stop_x() + 1.6 < ix1 - 0.4, "Rear stop runs into the end wall.");
-  // Boss inner face stays outside the channel. 0.2 mm is the minimum gap.
-  assert(y_pocket() + 0.2 < boss_y - boss_od / 2,
-         "Channel pocket meets a cover-screw boss.");
+  // The sensor, plus 0.6 mm, has to drop straight through the opening.
+  assert(lip_inner(1) > sens_cy() + sens_body_w / 2 + 0.6,
+         "+Y ledge blocks the sensor");
+  assert(lip_inner(-1) < sens_cy() - sens_body_w / 2 - 0.6,
+         "-Y ledge blocks the sensor");
+  assert(ix1 > sens_overall_l() / 2 + 0.8, "Cavity clips the sensor tab");
+  assert(ix0 < -sens_overall_l() / 2 - 0.8, "Cavity clips the sensor tab");
+  assert(boss_y_pos - boss_od / 2 > esp_edge(1) + 0.3,
+         "+Y cover boss meets the ESP32");
+  assert(boss_y_neg + boss_od / 2 < esp_edge(-1) - 0.3,
+         "-Y cover boss meets the ESP32");
 }
 
 // ---------------------------------------------------------------------------
@@ -378,71 +403,63 @@ module sensor_snaps() {
         edge_snap(sens_t);
 }
 
-// Channel the ESP32 drops into. Walls on the long sides and a back wall at
-// the antenna end (the rear stop). The USB end is open. Walls are only as
-// tall as the 1.2 mm PCB, so wires leave off the top of the pads.
-// Two gates in the +Y wall (3V3/GND near USB, GPIO8/GPIO9 near the antenna)
-// drop into the gap under the floor. The floor is carried by the side fills
-// and by a rib on the USB side of the sensor, not by anything in the bore.
+// Ledge the ESP32 sits on. The middle is open so the sensor, tabs and
+// header, and a screwdriver on the M3 screws, all pass straight down.
+// Each long edge is a rail from the case wall in to esp_lip under the PCB,
+// with a 45° chamfer on the underside (the case prints pipe-down). The rear
+// stop is only at those two edges: a wall across the middle would block the
+// half of the sensor that sits past the ESP32's antenna end.
 module esp_channel() {
-  yp = y_pocket();
-  x_back = esp_stop_x();
-  z_plate = esp_seat() - plate_t;
-  difference() {
-    union() {
-      // Side fills, outside the sensor. Sensor +Y ends at 8.5 mm; the
-      // pocket face is at yp (~9.4). -Y ends at -4.25.
-      for (s = [-1, 1]) {
-        y0 = s > 0 ? yp - 0.04 : iy0;
-        y1 = s > 0 ? iy1 : -yp + 0.04;
-        translate([ix0, y0, 0.6])
-          cube([ix1 - ix0, y1 - y0, esp_seat() - 0.6]);
-      }
-      // Rib under the USB end of the floor. Stops short of the sensor tab
-      // (the rounded end reaches x = -12.5).
-      translate([ix0, -yp, 0.6])
-        cube([-13.3 - ix0, 2 * yp, esp_seat() - 0.6]);
-      // Floor under the ESP32.
-      translate([ix0, -yp, z_plate])
-        cube([x_back + 1.6 - ix0, 2 * yp, plate_t + 0.04]);
-      // Lips along both long edges, flush with the top of the PCB.
-      // They run 0.4 mm into the back wall so the corner is a volume union,
-      // not two solids kissing on an edge.
-      for (s = [-1, 1])
-        translate([ix0,
-                   s * yp - (s > 0 ? 0 : ch_wall),
-                   esp_seat() - 0.04])
-          cube([x_back + 0.4 - ix0, ch_wall, esp_t + 0.04]);
-      // Back wall. This is the rear stop. Same height as the PCB, and it
-      // spans the lips so the three walls are one solid.
-      translate([x_back, -(yp + ch_wall), esp_seat() - 0.04])
-        cube([1.6, 2 * (yp + ch_wall), esp_t + 0.04]);
-    }
-    // Slots under the lip, not through it. The lip stays continuous so the
-    // PCB cannot drift sideways; wires hop the lip (it is flush with the
-    // PCB top) and drop through these slots into the gap under the floor.
-    // Power slot sits inboard of the USB-end cover boss. GND and 3V3 are
-    // nearer the connector; the wires run along the lip, then drop here.
-    translate([-10.4, yp - 2.2, seat_z + sens_t])
-      cube([7.0, 5.0, esp_seat() - (seat_z + sens_t) - 0.04]);
-    // I2C slot under GPIO8 and GPIO9, antenna end of the same edge,
-    // clear of the antenna-end boss.
-    translate([esp_rear_x() - 8.2, yp - 2.2, seat_z + sens_t])
-      cube([8.0, 5.0, esp_seat() - (seat_z + sens_t) - 0.04]);
+  x1 = esp_stop_x() + 1.6;
+  for (s = [-1, 1]) {
+    ye = esp_edge(s);
+    yi = lip_inner(s);
+    yo = s > 0 ? iy1 + 0.02 : iy0 - 0.02;
+    // Rail outside the PCB, down to the floor. 0.3 mm of overlap into the
+    // ledge so the two pieces are one volume.
+    y0 = min(ye, yo) - (s > 0 ? 0.3 : 0);
+    y1 = max(ye, yo) + (s < 0 ? 0.3 : 0);
+    translate([ix0, min(y0, y1), 0.50])
+      cube([x1 - ix0, abs(y1 - y0), esp_seat() - 0.50]);
+    // Flat ledge plus the 45° chamfer under it. Extruded along X.
+    // rotate(Y, 90) maps an extruded [[-z, y]] polygon onto +X, +Y, +Z.
+    z_top = esp_seat();
+    z_lip = z_top - plate_t;
+    z_ch = z_lip - esp_lip;
+    translate([ix0, 0, 0])
+      rotate([0, 90, 0])
+        linear_extrude(x1 - ix0)
+          polygon([
+            [-z_top, yi],
+            [-z_top, ye + s * 0.3],
+            [-z_ch, ye + s * 0.3],
+            [-z_ch, ye],
+            [-z_lip, yi]
+          ]);
+    // Locating wall, only as tall as the 1.2 mm PCB, just outside the edge.
+    translate([ix0,
+               esp_edge(s) + s * tol / 2 - (s > 0 ? 0 : ch_wall),
+               esp_seat() - 0.04])
+      cube([esp_stop_x() + 0.4 - ix0, ch_wall, esp_t + 0.04]);
+    // Rear stop, bearing on the antenna edge, only beside the opening.
+    translate([esp_stop_x(),
+               min(yi, ye + s * (tol / 2 + ch_wall)),
+               esp_seat() - 0.04])
+      cube([1.6, abs(ye + s * (tol / 2 + ch_wall) - yi), esp_t + 0.04]);
   }
 }
 
 module corner_bosses() {
-  for (p = [[boss_x_usb, boss_y], [boss_x_usb, -boss_y],
-            [boss_x_ant, boss_y], [boss_x_ant, -boss_y]])
+  for (p = [[boss_x_usb, boss_y_neg], [boss_x_usb, boss_y_pos],
+            [boss_x_ant, boss_y_neg], [boss_x_ant, boss_y_pos]])
     translate([p[0], p[1], 0.4])
       cylinder(d = boss_od, h = body_h() - 0.4, $fn = 28);
 }
 
-// Cut after the channel fills are unioned, or a fill would plug the pilot.
+// Cut after the rails are unioned, or a rail would plug the pilot.
 module cover_screw_pilots() {
-  for (p = [[boss_x_usb, boss_y], [boss_x_usb, -boss_y],
-            [boss_x_ant, boss_y], [boss_x_ant, -boss_y]])
+  for (p = [[boss_x_usb, boss_y_neg], [boss_x_usb, boss_y_pos],
+            [boss_x_ant, boss_y_neg], [boss_x_ant, boss_y_pos]])
     translate([p[0], p[1], body_h() - 7.4])
       cylinder(d = screw_pilot, h = 7.8, $fn = 20);
 }
@@ -452,9 +469,9 @@ module usb_cut() {
   h = usb_shell_h + usb_extra;
   zc = usb_zc();
   ox = ix0 - wall;
-  stadium_x(0, zc, ox - 0.4, ix0 + 0.6, w, h);
+  stadium_x(esp_cy(), zc, ox - 0.4, ix0 + 0.6, w, h);
   lip_face = ix0 - usb_lip;
-  stadium_x(0, zc, ox - 0.4, lip_face, w + 1.8, h + 1.6);
+  stadium_x(esp_cy(), zc, ox - 0.4, lip_face, w + 1.8, h + 1.6);
 }
 
 module pipe_body() {
@@ -502,13 +519,13 @@ module cover_legs() {
   h_chip = body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap;
   h_pcb = body_h() - (esp_seat() + esp_t) - cover_press_gap;
   if (h_chip > 0.4)
-    translate([chip_leg_x(), 0, cover_t - 0.02])
+    translate([chip_leg_x(), cover_y(esp_cy()), cover_t - 0.02])
       cylinder(d = chip_leg_d, h = h_chip, $fn = 40);
-  // Four smaller legs on the PCB: USB-half and antenna corners, inboard of
-  // the channel walls and clear of the buttons and the USB shell.
+  // Four smaller legs on the PCB, inboard of the ledge and clear of the
+  // buttons and the USB shell.
   if (h_pcb > 0.4)
-    for (p = [[esp_x0() + 13.5, 7.2], [esp_x0() + 13.5, -7.2],
-              [esp_rear_x() - 3.4, 7.2], [esp_rear_x() - 3.4, -7.2]])
+    for (p = [[esp_x0() + 13.5, esp_cy() + 6.5], [esp_x0() + 13.5, esp_cy() - 6.5],
+              [esp_rear_x() - 3.4, esp_cy() + 6.5], [esp_rear_x() - 3.4, esp_cy() - 6.5]])
       translate([p[0], cover_y(p[1]), cover_t - 0.02])
         cylinder(d = side_leg_d, h = h_pcb, $fn = 28);
 }
@@ -532,12 +549,12 @@ module cover() {
           }
       if (tube > 0.4)
         for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
-          translate([esp_x0() + p[0], cover_y(p[1]), cover_t - 0.05])
+          translate([esp_x0() + p[0], cover_y(esp_cy() + p[1]), cover_t - 0.05])
             cylinder(d = od, h = tube + 0.05, $fn = 24);
       cover_legs();
     }
-    for (p = [[boss_x_usb, boss_y], [boss_x_usb, -boss_y],
-              [boss_x_ant, boss_y], [boss_x_ant, -boss_y]]) {
+    for (p = [[boss_x_usb, boss_y_neg], [boss_x_usb, boss_y_pos],
+              [boss_x_ant, boss_y_neg], [boss_x_ant, boss_y_pos]]) {
       translate([p[0], p[1], -0.2])
         cylinder(d = screw_clear, h = cover_t + lip_h + 0.6, $fn = 22);
       translate([p[0], p[1], -0.05])
@@ -548,10 +565,10 @@ module cover() {
     translate([ox0 - brim - 0.2, -(usb_shell_w + usb_extra) / 2 - 1.5, cover_t])
       cube([brim + lip_gap + 0.6, usb_shell_w + usb_extra + 3, lip_h + 0.3]);
     for (p = [[boot_from_usb, boot_y], [rst_from_usb, rst_y]])
-      translate([esp_x0() + p[0], cover_y(p[1]), -0.3])
+      translate([esp_x0() + p[0], cover_y(esp_cy() + p[1]), -0.3])
         cylinder(d = clip_d, h = cover_t + max(tube, 0) + 0.8, $fn = 24);
-    cover_letter(esp_x0() + boot_from_usb, cover_y(boot_y), "B");
-    cover_letter(esp_x0() + rst_from_usb, cover_y(rst_y), "R");
+    cover_letter(esp_x0() + boot_from_usb, cover_y(esp_cy() + boot_y), "B");
+    cover_letter(esp_x0() + rst_from_usb, cover_y(esp_cy() + rst_y), "R");
   }
 }
 

@@ -6,7 +6,7 @@ There is one case. USB-C is on the side. The sensor looks down a threaded pipe, 
 
 | STL | What it is |
 | --- | --- |
-| `case.stl` | Body, 36.6 × 36.6 × 15.06 mm above the lid, plus a 10 mm pipe. |
+| `case.stl` | Body, 36.6 × 38.7 × 15.06 mm above the lid, plus a 10 mm pipe. |
 | `cover.stl` | Screws on. Four holes, five legs on the inside, two paperclip holes. |
 | `nut.stl` | 32 mm across flats, 5 mm thick, matches the pipe thread. |
 | `test_lid.stl` | Flat plate with a 25.8 mm hole, 3 mm thick, so the nut can be tried now. |
@@ -29,7 +29,7 @@ PETG is the better choice. The sensor snaps flex a little, the threads want some
 
 `tol = 0.30` mm is extra room in the ESP32 channel (0.15 mm a side). It does not change the thread. If the nut is tight, raise `thread_clearance` (default 0.25 mm, applied to the nut only; the pipe crests stay 25 mm). If the pipe will not pass the lid hole, raise `lid_hole_clearance` (default 0.8 mm, so the hole is 25.8 mm).
 
-The sensor snaps hook 0.70 mm back over the PCB, with a 0.34 mm gap, sized for a 1.6 mm board. That thickness was not remeasured. A thinner board still catches; the hold is just looser. The ESP32 is not snapped. It drops into a channel.
+The sensor snaps hook 0.70 mm back over the PCB, with a 0.34 mm gap, sized for a 1.6 mm board. That thickness was not remeasured. A thinner board still catches; the hold is just looser. The ESP32 is not snapped. It sits on a ledge. The ledge overhangs 1.8 mm and has a 45° chamfer underneath, so it prints without supports with the pipe on the bed.
 
 ## Screws
 
@@ -57,13 +57,14 @@ Parameters, all at the top of the OpenSCAD file:
 | `nut_thick` | 5 | mm |
 | `nut_af` | 32 | Across flats, mm |
 | `lid_thickness` | 3 | Test plate only. Keep it ≤ 5 |
-| `tol` | 0.30 | ESP32 channel, total |
+| `tol` | 0.30 | Gap between the ESP32 edge and the locating wall, total |
 | `use_sensor_screws` | true | `false` omits the M3 pilots |
 | `header_relief_d` | 2 | Pocket depth under the sensor header |
 | `chip_long_along_x` | true | Set `false` if the 5.25 mm side of the can runs across the board |
 | `usb_extra` | 0.50 | Added to the 8.94 × 3.26 mm shell for the stadium opening |
 | `usb_proud` | 0.15 | How far the shell face sits outside the outer wall |
-| `esp_rear_gap` | 0.25 | Air between the antenna edge and the channel back wall |
+| `esp_rear_gap` | 0.25 | Air between the antenna edge and the corner stops |
+| `esp_lip` | 1.8 | Width of the ledge under each long edge of the ESP32 |
 | `chip_leg_gap` | 0.15 | Air between the 5 mm leg and the top of the ESP32 chip. `0` is light contact |
 | `cover_press_gap` | 0.20 | Air between the four smaller legs and the PCB |
 | `boot_from_usb`, `boot_y`, `rst_from_usb`, `rst_y` | 8.4, −4.15, 8.4, 3.85 | Button centers. Estimates. See specifications |
@@ -72,10 +73,10 @@ Parameters, all at the top of the OpenSCAD file:
 
 1. Flash the Super Mini once over USB, or flash it in the case; the opening is on the side. OTA works after that.
 2. Peel the film off the VL53L0X. Leave the header on. Trim pin tails to 2 mm or shorter.
-3. Solder four 60 mm wires to VIN, GND, SDA, and SCL. GPIO1 and XSHUT stay open.
-4. Set the sensor in, can down, header toward the side that will also hold the ESP32's 3V3 edge. The two snaps on the opposite long edge hold it while the M3 screws go into the tab holes. The chip, not the PCB, sits on the pipe axis.
-5. Drop the ESP32 in from above, component side up, USB shell through the side opening, antenna toward the back wall. The channel is open at the USB end. The back wall is 0.25 mm behind the antenna edge and stops the board when a cable is pushed in. The lips on the long edges are only as tall as the 1.2 mm PCB.
-6. Tuck the wires. 3V3 and GND leave the USB end of the 5V edge and run along the lip to the slot inboard of the cover boss. GPIO8 and GPIO9 drop through the slot at the antenna end of that same edge. Both slots open into the gap under the ESP32 floor, on the header side of the sensor.
+3. Lower the sensor in from the top, can down, header toward +Y (the side the ESP32's 3V3 edge will use). The frame opening is 14.65 mm across, from y = −5.2 mm to y = 9.45 mm, and it is open in X from the USB wall to the far wall. That clears the 25 × 12.75 mm board with about 0.95 mm a side, the tabs, and the header. The two snaps on the −Y edge catch the board. They sit under the chamfer of the ledge and still flex.
+4. Drive the two M3 screws. Both holes (x = ±10 mm, y = 2.125 mm) are in the open middle, so a screwdriver comes straight down.
+5. Solder the four 60 mm wires to VIN, GND, SDA, and SCL. GPIO1 and XSHUT stay open. The loop lives in the open middle, from the header up to where the ESP32 pads will be.
+6. Drop the ESP32 onto the ledge, component side up, USB shell through the side opening, and solder the other end of each wire if it is not already on the pads. Each long edge rests on 1.8 mm of ledge (castellations included). A wall 1.1 mm thick and 1.2 mm tall stands just outside each long edge. Two stops at the antenna corners, 0.25 mm behind the PCB, take the plug. They do not cross the opening, because the sensor's tabs reach past the antenna end of the ESP32.
 7. Set the cover on (the wide notch is the USB side) and drive the four M2.5 screws. The 5 mm leg stops 0.15 mm above the ESP32 chip. The four smaller legs stop 0.20 mm above the PCB. A paperclip in B reaches BOOT and R reaches RESET. Those positions are estimates; shift `boot_from_usb`, `boot_y`, `rst_from_usb`, and `rst_y` if a clip misses.
 8. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and run the nut up until the lid is clamped against the flat bottom of the case.
 
@@ -83,4 +84,4 @@ The antenna has 1.8 mm of plastic over it. That is fine for an access point in t
 
 ## What was not test-fit
 
-The STLs are single solids. Rays through the exported case are open on the pipe axis from the tip up through the 6.25 × 4.25 mm window, the header pocket is 2 mm deep and still has floor under it, the USB opening is a through-hole, the channel back wall is solid at the antenna edge, and the M3 pilots stop above the bore. The cover mesh has the 5 mm leg, the four smaller legs, and the two 1.35 mm holes. Nothing here has been printed. Button centers are taken from a KiCad silkscreen, about ±1 mm, and the button height is a guess. Thread fit and button aim are the two things to check on the first print.
+The STLs are single solids. Rays through the exported case are open on the pipe axis from the tip up through the 6.25 × 4.25 mm window, the header pocket is 2 mm deep and still has floor under it, the USB opening is a through-hole, and a downward ray through every corner of the 25 × 12.75 mm sensor and through both M3 screws hits the floor rather than the ledge. The ledge top is at 9.6 mm and its underside is a 45° chamfer. The cover mesh has the 5 mm leg, the four smaller legs, and the two 1.35 mm holes. Nothing here has been printed. Button centers are taken from a KiCad silkscreen, about ±1 mm, and the button height is a guess. Thread fit and button aim are the two things to check on the first print.

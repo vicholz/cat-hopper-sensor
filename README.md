@@ -20,7 +20,7 @@ The project is [CC0 1.0](LICENSE). Hardware, firmware, and drawings are all unde
 | Sensor | VL53L0X on the purple GY-VL53L0XV2 breakout. Body 12.75 × 16 mm, chip 5.25 × 3.25 mm, facing down |
 | Power | USB-C only, out the side of the case |
 | Firmware | ESPHome, talking to Home Assistant over the native API |
-| Case | One rectangle, 36.6 × 36.6 × 15.06 mm above the lid, with a 10 mm threaded pipe |
+| Case | One rectangle, 36.6 × 38.7 × 15.06 mm above the lid, with a 10 mm threaded pipe |
 
 The pipe is 25 mm across the crests and has an 18 mm bore. The sensor chip, not the PCB, is centered on that bore. A 32 mm hex nut, 5 mm thick, screws on from under the lid and clamps it. The lid hole is 25.8 mm. The pipe is only 10 mm long, so the lid cannot be thicker than 5 mm or the nut runs out of thread.
 
@@ -28,7 +28,7 @@ The pipe is 25 mm across the crests and has an 18 mm bore. The sensor chip, not 
 
 The window at the can is 6.25 × 4.25 mm and opens at 15°, wider than the 25° field of view, so the pipe wall does not clip it. That was checked on the exported STL: the axis is empty from the pipe tip through the can pocket.
 
-The ESP32 drops into a channel. The back wall of the channel is what a USB plug pushes against. The cover has a 5 mm leg over the chip and four smaller legs so the board cannot lift out, plus 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Those button positions are taken from a KiCad silkscreen, not a dimensioned drawing; the four `boot_*` and `rst_*` numbers in the OpenSCAD file move them.
+The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame is open, 14.65 mm across, so the sensor (25 × 12.75 mm with its tabs) drops in from the top and a screwdriver reaches both M3 screws. Corner stops at the antenna end take the shove of a USB plug. The cover has a 5 mm leg over the chip and four smaller legs so the board cannot lift out, plus 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Those button positions are taken from a KiCad silkscreen, not a dimensioned drawing; the four `boot_*` and `rst_*` numbers in the OpenSCAD file move them.
 
 ![Cover, from the outside](hardware/preview/cover.png)
 
@@ -149,11 +149,10 @@ The cover is held by four M2.5 × 8 mm self-tapping screws into the corner bosse
 
 1. Flash the board once, so you know USB works before it is boxed.
 2. Peel the film off the VL53L0X. Keep the header. Trim the pin tails to 2 mm.
-3. Solder the four wires to VIN, GND, SDA, and SCL.
-4. Seat the sensor, can down, over the rectangular window, header toward the ESP32's 3V3 edge. Two snaps hold it; two M3 screws through the tab holes clamp it. The chip is on the pipe axis. The PCB is not.
-5. Drop the ESP32 into the channel, USB connector through the side opening, component side up. The back wall of the channel stops the board when a cable is plugged in.
-6. Tuck the wires into the two slots on that edge and screw the cover on with four M2.5 × 8 mm screws. The wide notch is the USB side. The 5 mm leg stops just above the chip. B and R are paperclip guides to BOOT and RESET.
-7. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and tighten the nut until the lid is clamped against the bottom of the case.
+3. Lower the sensor in from the top, can down, header toward the side the ESP32's 3V3 edge will use. The open middle of the ESP32 frame clears the 25 × 12.75 mm board, the tabs, and the header. Two snaps on the far long edge catch it. Drive the two M3 screws through the tab holes; the opening is clear above both of them. The chip is on the pipe axis. The PCB is not.
+4. Solder the four wires. They loop in the open middle between the header and the ESP32 pads.
+5. Drop the ESP32 onto the ledge, component side up, USB shell through the side opening. It rests on 1.8 mm of ledge under each long edge. Corner stops 0.25 mm behind the antenna edge take the plug. Screw the cover on with four M2.5 × 8 mm screws. The wide notch is the USB side. The 5 mm leg stops just above the chip. B and R are paperclip guides to BOOT and RESET.
+6. Pass the pipe through the test lid, or through a 25.8 mm hole in the hopper lid, and tighten the nut until the lid is clamped against the bottom of the case.
 
 ## Calibrate
 
@@ -186,6 +185,6 @@ LICENSE                                   CC0 1.0
 
 ## What was checked, and what was not
 
-`esphome config firmware/cat-hopper.yaml` is valid on ESPHome 2026.11.2. The STLs are single solids. Rays through the case STL are open from the pipe tip up through the can window, the header pocket keeps a millimetre of floor under the pins, the USB opening is a through-hole, and the channel back wall is solid behind the ESP32. OpenSCAD 2021.01 produced the meshes and the PNGs.
+`esphome config firmware/cat-hopper.yaml` is valid on ESPHome 2026.11.2. The STLs are single solids. Rays through the case STL are open from the pipe tip up through the can window, the header pocket keeps a millimetre of floor under the pins, the USB opening is a through-hole, and the sensor envelope (including both tabs and both M3 screws) falls straight through the ESP32 frame onto the floor. OpenSCAD 2021.01 produced the meshes and the PNGs.
 
 Not checked: a printed fit, whether the nut actually turns on your printer, a flash, or a fit of these boards in a printed case. The owner's measurements (both PCB outlines, the tab holes, the can footprint and its offset, the ESP32 thickness, the USB overhang, the chip thickness, and the 8 mm leg position) are in the model. Still estimated: the sensor PCB thickness, the can height, the height of parts on the back of the sensor, which way the 5.25 × 3.25 can is rotated, the USB shell's 8.94 × 3.26 mm outline and that it sits on the PCB top, and the BOOT/RESET centers and button height. Those are called out in the [specifications](docs/specifications.md).
