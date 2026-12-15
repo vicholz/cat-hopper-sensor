@@ -1,11 +1,13 @@
 # Cat hopper level sensor
-# ESP32-C3 Super Mini + VL53L0X (GY-VL53L0XV2), USB-C powered.
+# ESP32-S3 Super Mini (ESP32-S3FH4R2) + VL53L0X (GY-VL53L0XV2), USB-C powered.
 # Validated with `esphome config` against ESPHome 2026.11.2.
 #
 # Pins (see docs/wiring.md):
-#   SDA GPIO6, SCL GPIO7. Not GPIO8 or GPIO9 — those are strapping pins,
-#   and GPIO8 is the onboard blue LED.
+#   SDA GPIO8, SCL GPIO9. Arduino defaults on this module, and neither is a
+#   strapping pin. Strapping pins to leave alone: GPIO0 (BOOT), GPIO3, GPIO45,
+#   GPIO46. USB D-/D+ are GPIO19/GPIO20 and are not on the headers.
 #   VL53L0X VIN -> 3V3, GND -> G. XSHUT and GPIO1 left open.
+#   FH4R2 is 4 MB flash and 2 MB quad PSRAM. Octal (OPI) PSRAM will not boot.
 
 substitutions:
   device_name: cat-hopper
@@ -21,16 +23,24 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   min_version: 2025.11.0
+  # Arduino's default for esp32-s3-devkitc-1 is often octal PSRAM. This chip
+  # is quad. The wrong memory_type boot-loops and never enumerates USB.
+  platformio_options:
+    board_build.arduino.memory_type: qio_qspi
 
 esp32:
-  board: esp32-c3-devkitm-1
-  variant: esp32c3
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
   flash_size: 4MB
-  # Super Mini clones often fail to boot if flashed QIO. DIO matches the
-  # modules that actually ship on these boards.
-  flash_mode: dio
+  # In-package flash on the FH4R2. If a clone never enumerates, try dio.
+  flash_mode: qio
   framework:
     type: arduino
+
+# 2 MB quad PSRAM inside the FH4R2 package. Octal mode will not boot this chip.
+psram:
+  mode: quad
+  speed: 80MHz
 
 logger:
   level: INFO
@@ -55,16 +65,24 @@ ota:
   - platform: esphome
     password: !secret ota_password
 
-# Onboard blue LED, GPIO8, active-low. Blinks while a warning is active
-# and stays on while an error is active. Do not move I2C onto this pin.
-status_led:
-  pin:
-    number: GPIO8
-    inverted: true
+# GPIO48 is a WS2812 (GRB) and a red LED on the same pin. Driving the
+# RGB also flashes the red LED. This is not a plain status_led pin, so it
+# is a light you can turn on from Home Assistant rather than an automatic
+# warning blinker. One LED does not need the PSRAM buffer.
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_rgb
+    name: "Status LED"
+    pin: GPIO48
+    num_leds: 1
+    chipset: WS2812
+    channel_colors: GRB
+    restore_mode: ALWAYS_OFF
+    use_psram: false
 
 i2c:
-  sda: GPIO6
-  scl: GPIO7
+  sda: GPIO8
+  scl: GPIO9
   frequency: 400kHz
   scan: true
 
