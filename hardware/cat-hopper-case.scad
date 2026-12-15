@@ -134,16 +134,23 @@ button_gap = 0.80; // [0.3:0.1:2]
 // usually under 2.5 mm; the tube stays this far above the PCB plus button_gap,
 // and a shorter button is still reached by the paperclip.
 button_h = 2.40; // [1:0.1:4]
-// ESTIMATE, from the silkscreen of github.com/besi/kicad-esp32s3-supermini
-// (button circles, not a manufacturer drawing). That footprint's outline is
-// 24.0×18.0 mm against the measured 23.5×18.25 mm, so expect about ±1 mm.
-// Distances are from the USB edge of the PCB, toward the antenna.
-// +Y is the long edge with 5V, GND, 3V3, GPIO13…GPIO8 (on your right when
-// the USB connector faces you and you look at the parts). BOOT is the TX side.
-boot_from_usb = 8.4;
-boot_y = -4.15;
-rst_from_usb = 8.4;
-rst_y = 3.85;
+// Measured: one button on each side of the USB-C shell, centered on that
+// side's edge, about 3 mm behind the shell's inner end.
+// The shell is 8.94 mm wide, so those edges are ±4.47 mm from the connector
+// center (the ESP32 centerline). The shell sticks out 2 mm (usb_overhang).
+// Its length along the board was not measured. A Type-C receptacle with this
+// 8.94 × 3.26 mm shell is commonly 7.35 mm long, inside the 7.3–7.5 mm range
+// for these parts. On-board depth = 7.35 − 2.00 = 5.35 mm, so the buttons
+// are 8.35 mm from the PCB's USB edge. A 7.50 mm shell would move them
+// 0.15 mm toward the antenna.
+// Which side is BOOT is still the besi silkscreen, not a new measurement:
+// BOOT on the TX edge (−Y), RESET on the 5V edge (+Y).
+usb_shell_len = 7.35; // [7.3:0.05:7.5]
+button_behind_shell = 3.0; // [1:0.1:6]
+boot_from_usb = usb_shell_len - usb_overhang + button_behind_shell;
+boot_y = -usb_shell_w / 2;
+rst_from_usb = boot_from_usb;
+rst_y = usb_shell_w / 2;
 
 /* [Part] */
 part = "case"; // [case, cover, nut, test_lid, section]
@@ -244,8 +251,14 @@ module report() {
            " length ", body_h() - (esp_seat() + esp_t + esp_comp) - chip_leg_gap));
   echo(str("side leg d ", side_leg_d, " gap ", cover_press_gap,
            " length ", body_h() - (esp_seat() + esp_t) - cover_press_gap));
-  echo(str("BOOT from USB ", boot_from_usb, " y ", boot_y,
-           "; RST from USB ", rst_from_usb, " y ", rst_y, " (estimates)"));
+  echo(str("shell length assumed ", usb_shell_len,
+           " on-board depth ", usb_shell_len - usb_overhang,
+           " buttons ", button_behind_shell, " mm behind that"));
+  echo(str("BOOT from USB edge ", boot_from_usb, " board y ", boot_y,
+           " case y ", esp_cy() + boot_y,
+           "; RST from USB edge ", rst_from_usb, " board y ", rst_y,
+           " case y ", esp_cy() + rst_y));
+  echo(str("button case x ", esp_x0() + boot_from_usb));
   echo(str("M3 pilot ", m3_pilot, " at radius ", hole_r,
            " from the axis; pilot starts at z=1.0 so it stays out of the bore"));
   assert(pipe_bore / 2 > need_r + 0.35,
@@ -268,6 +281,15 @@ module report() {
          "+Y cover boss meets the ESP32");
   assert(boss_y_neg + boss_od / 2 < esp_edge(-1) - 0.3,
          "-Y cover boss meets the ESP32");
+  // Guide tube versus the nearest cover leg (13.5 mm from the USB edge,
+  // 6.5 mm off the board center) and versus the back of the USB shell.
+  tube_r = (clip_d + 1.8) / 2;
+  leg_dx = 13.5 - boot_from_usb;
+  leg_dy = 6.5 - usb_shell_w / 2;
+  assert(sqrt(leg_dx * leg_dx + leg_dy * leg_dy) > tube_r + side_leg_d / 2 + 0.8,
+         "Paperclip tube hits a cover leg");
+  assert(boot_from_usb - tube_r > (usb_shell_len - usb_overhang) + 0.6,
+         "Paperclip tube hits the USB shell");
 }
 
 // ---------------------------------------------------------------------------

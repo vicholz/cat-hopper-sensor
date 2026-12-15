@@ -143,7 +143,8 @@ The 5.25 mm side of the can is drawn along X (the 16 mm axis) and the 3.25 mm si
 | VL53L0X can height | 1.00 mm | Datasheet. The footprint was measured; the height was not. It sets where the cone starts |
 | Parts on the back of the sensor | 2.0 mm keepout | Not measured. The ledge is higher than this, and higher than a ~2.4 mm M3 pan head sitting on the tab |
 | USB-C shell outline | 8.94 × 3.26 mm, bottom of the shell on the PCB top, centered on the short edge | The receptacle outline and the usual seating. The 2 mm overhang and the 1.2 mm PCB were measured; this stack was not |
-| BOOT and RESET centers | 8.4 mm from the USB edge of the PCB; BOOT at y = −4.15 mm (TX side), RESET at y = +3.85 mm (5V side) | Silkscreen circles in [besi/kicad-esp32s3-supermini](https://github.com/besi/kicad-esp32s3-supermini). That footprint is 24.0 × 18.0 mm against the measured 23.5 × 18.25 mm, and its author drew small parts from a photo. Expect about ±1 mm |
+| USB-C shell length | 7.35 mm along the board | Not measured. A Type-C receptacle with that shell is commonly 7.35 mm, inside the 7.3–7.5 mm range. On-board depth is 7.35 − 2.00 = 5.35 mm. A 7.50 mm shell would move the buttons 0.15 mm toward the antenna |
+| Which side is BOOT | TX edge, −Y | Still the besi silkscreen, not remeasured. RESET is the 5V edge, +Y |
 | Button height | 2.4 mm above the PCB | Not on the footprint. The guide tube stays this far above the PCB, plus a 0.8 mm gap, so a shorter button is still reached by the paperclip |
 | M3 pilot | 2.50 mm | A normal self-tap pilot for M3 in plastic, not a measured hole |
 
@@ -214,11 +215,13 @@ ISO-like 60° profile, single start, generated in the OpenSCAD file (no third-pa
 
 The cover has a 1.35 mm hole (`clip_d`) over each button, with a short guide tube on the inside. The tube ends `button_gap` (0.80 mm) above the actuator. With the estimated 2.4 mm actuator the tube is about 1.1 mm long. The cover prints plate-down, tubes and legs upward. B and R are engraved on the outside face.
 
-Case frame: USB edge of the PCB at x = −17.95 mm, antenna toward +x. +Y is the long edge that carries 5V, GND, 3V3 and GPIO13 down to GPIO8.
+The buttons were measured on the board: one on each side of the USB-C shell, centered on that side's edge, about 3 mm behind the shell's inner end. The shell is 8.94 mm wide, so the edges are 4.47 mm either side of the connector center. The connector center is the ESP32 centerline, case y = 2.125 mm. The shell sticks out 2 mm. Its length is taken as 7.35 mm, so 5.35 mm of it sits on the PCB and the buttons are 8.35 mm from the PCB's USB edge. Case x of both holes is −17.95 + 8.35 = −9.60 mm.
 
-| Button | From the USB edge of the PCB | Case Y | Why this number |
-| --- | --- | --- | --- |
-| BOOT | 8.4 mm | −4.15 mm | TX side. Silkscreen circle on the besi footprint, which labels that circle Boot |
-| RESET | 8.4 mm | +3.85 mm | 5V side. The other circle, labeled RST |
+The guide tube is 3.15 mm across. Its nearest point is 1.4 mm clear of the back of the shell and 2.4 mm clear of the nearest cover leg (the legs are 13.5 mm from the USB edge and 6.5 mm off the centerline; the 5 mm chip leg is farther still).
 
-Treat both as ±1 mm, and treat `button_h` as a guess. If a tube lands on the button, increase `button_h` or `button_gap`.
+| Button | From the USB edge of the PCB | Board Y | Case Y | Side |
+| --- | --- | --- | --- | --- |
+| BOOT | 8.35 mm | −4.47 mm | −2.345 mm | TX edge. Which side is BOOT is still the besi silkscreen |
+| RESET | 8.35 mm | +4.47 mm | +6.595 mm | 5V edge |
+
+`button_h` (2.4 mm) is still a guess. If a tube lands on the button, increase `button_h` or `button_gap`.

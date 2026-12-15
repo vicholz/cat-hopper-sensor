@@ -28,7 +28,7 @@ The pipe is 25 mm across the crests and has an 18 mm bore. The sensor chip, not 
 
 The window at the can is 6.25 × 4.25 mm and opens at 15°, wider than the 25° field of view, so the pipe wall does not clip it. That was checked on the exported STL: the axis is empty from the pipe tip through the can pocket.
 
-The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame is open, 14.65 mm across, so the sensor (25 × 12.75 mm with its tabs) drops in from the top and a screwdriver reaches both M3 screws. Corner stops at the antenna end take the shove of a USB plug. The cover has a 5 mm leg over the chip and four smaller legs so the board cannot lift out, plus 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Those button positions are taken from a KiCad silkscreen, not a dimensioned drawing; the four `boot_*` and `rst_*` numbers in the OpenSCAD file move them.
+The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame is open, 14.65 mm across, so the sensor (25 × 12.75 mm with its tabs) drops in from the top and a screwdriver reaches both M3 screws. Corner stops at the antenna end take the shove of a USB plug. The cover has a 5 mm leg over the chip and four smaller legs so the board cannot lift out, plus 1.35 mm holes, marked B and R, that guide a paperclip onto BOOT and RESET. Each button is centered on one side edge of the USB-C shell, 3 mm behind the shell's inner end. With a 7.35 mm shell and the measured 2 mm overhang, that is 8.35 mm from the PCB's USB edge and 4.47 mm either side of the connector. BOOT is the TX side and RESET is the 5V side, from the besi silkscreen.
 
 ![Cover, from the outside](hardware/preview/cover.png)
 
@@ -45,7 +45,7 @@ The ESP32 sits on a 1.8 mm ledge along each long edge. The middle of that frame 
 | 4 | M2.5 × 8 mm self-tapping pan head, for the cover |
 | 2 | M3 × 6 mm self-tapping pan head, for the sensor tabs |
 
-Full part notes, the electrical spec, the accuracy caveats, and every dimension with its source are in [docs/specifications.md](docs/specifications.md). A few thicknesses and the button centers are still estimates. They are listed there, and they are parameters in the OpenSCAD file.
+Full part notes, the electrical spec, the accuracy caveats, and every dimension with its source are in [docs/specifications.md](docs/specifications.md). A few thicknesses, the USB shell length, and which side of the shell is BOOT are still estimates. They are listed there, and they are parameters in the OpenSCAD file.
 
 ## Wiring
 
@@ -187,4 +187,4 @@ LICENSE                                   CC0 1.0
 
 `esphome config firmware/cat-hopper.yaml` is valid on ESPHome 2026.11.2. The STLs are single solids. Rays through the case STL are open from the pipe tip up through the can window, the header pocket keeps a millimetre of floor under the pins, the USB opening is a through-hole, and the sensor envelope (including both tabs and both M3 screws) falls straight through the ESP32 frame onto the floor. OpenSCAD 2021.01 produced the meshes and the PNGs.
 
-Not checked: a printed fit, whether the nut actually turns on your printer, a flash, or a fit of these boards in a printed case. The owner's measurements (both PCB outlines, the tab holes, the can footprint and its offset, the ESP32 thickness, the USB overhang, the chip thickness, and the 8 mm leg position) are in the model. Still estimated: the sensor PCB thickness, the can height, the height of parts on the back of the sensor, which way the 5.25 × 3.25 can is rotated, the USB shell's 8.94 × 3.26 mm outline and that it sits on the PCB top, and the BOOT/RESET centers and button height. Those are called out in the [specifications](docs/specifications.md).
+Not checked: a printed fit, whether the nut actually turns on your printer, a flash, or a fit of these boards in a printed case. The owner's measurements (both PCB outlines, the tab holes, the can footprint and its offset, the ESP32 thickness, the USB overhang, the chip thickness, the 8 mm leg position, and the buttons relative to the USB shell) are in the model. Still estimated: the sensor PCB thickness, the can height, the height of parts on the back of the sensor, which way the 5.25 × 3.25 can is rotated, the USB shell's 8.94 × 3.26 mm outline and that it sits on the PCB top, the shell's 7.35 mm length, which side of the shell is BOOT, and the button height. Those are called out in the [specifications](docs/specifications.md).
