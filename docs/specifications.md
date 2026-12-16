@@ -2,35 +2,39 @@
 
 A USB-powered time-of-flight sensor that sits in a cat-food hopper lid and reports how full the hopper is to Home Assistant. The sensor looks straight down at the kibble. A large distance means the hopper is empty. A small distance means it is full.
 
-The electronics are an ESP32-C3 Super Mini and a purple GY-VL53L0XV2 (VL53L0X) breakout. Both boards live in one printed rectangular case. The sensor sits on the bottom, looking down through a threaded pipe that passes through a hole in the hopper lid. A printed hex nut clamps the lid against the case. USB-C comes out the side.
+The electronics are an ESP32-S3 Super Mini (chip marking ESP32-S3FH4R2) and a purple GY-VL53L0XV2 (VL53L0X) breakout. Both boards live in one printed rectangular case. The sensor sits on the bottom, looking down through a threaded pipe that passes through a hole in the hopper lid. A printed hex nut clamps the lid against the case. USB-C comes out the side.
 
 ## Bill of materials
 
 | Qty | Part | What to buy | Notes |
 | --- | --- | --- | --- |
-| 1 | ESP32-C3 Super Mini | Search "ESP32-C3 Super Mini" or "ESP32 C3 SuperMini". The ~22.5 × 18 mm board with USB-C on one short edge, ceramic antenna opposite, 4 MB flash. Not the 0.42" OLED variant. | [Pinout reference](https://olerast.com/en/tools/pinout/esp32-c3-supermini), [board notes](https://mischianti.org/esp32-c3-super-mini-high-resolution-pinout-datasheet-and-specs/) |
-| 1 | VL53L0X breakout | Search "GY-VL53L0XV2" or "VL53L0X V2". Purple PCB, about 25 × 10.7 mm, two mounting holes, 6-pin header VIN GND SCL SDA GPIO1 XSHUT. Silkscreen often reads `VL53L0/1XV2`. | Not the GY-530 (about 10.5 × 13 mm, pins on two sides). That board will not fit. Chip page: [ST VL53L0X](https://www.st.com/en/imaging-and-photonics-solutions/vl53l0x.html) |
+| 1 | ESP32-S3 Super Mini | Search "ESP32-S3 Super Mini" or "ESP32 S3 SuperMini". The board measured here is 23.5 × 18.25 mm, 1.2 mm thick, USB-C on one short edge sticking out 2 mm, chip on top 1 mm thick. Marking ESP32-S3FH4R2: 4 MB flash, 2 MB quad PSRAM. Not the ESP32-C3 Super Mini. | [Pinout](https://olerast.com/en/tools/pinout/esp32-s3-supermini), [chiptron](https://chiptron.eu/pinouts/esp32-s3-super-mini-pinout/) |
+| 1 | VL53L0X breakout | Search "GY-VL53L0XV2" or "VL53L0X V2". Purple PCB. The board measured here has a 12.75 × 16 mm body, 5 mm rounded tabs on the short ends, 3.35 mm holes 20 mm apart, and a 5.25 × 3.25 mm can. Header VIN GND SCL SDA GPIO1 XSHUT. | Not the GY-530. Chip page: [ST VL53L0X](https://www.st.com/en/imaging-and-photonics-solutions/vl53l0x.html) |
 | 1 | USB-C cable | Data-capable, not charge-only | Powers the board and does the first flash |
-| 4 | 28 AWG silicone wire, 60 mm | Red, black, blue, yellow | Soldered directly. Do not fit pin headers |
-| 0–2 | M2 × 6 mm pan-head screw | Optional | Only if the screw pilots line up with your module. See printing notes |
+| 4 | 28 AWG silicone wire, 60 mm | Red, black, blue, yellow | |
+| 4 | M2.5 × 8 mm self-tapping pan head | Cover | |
+| 2 | M3 × 6 mm self-tapping pan head | Sensor tabs | Through the 3.35 mm holes into the floor pilots |
 
-No battery, no extra regulator, no level shifter.
+No battery, no extra regulator, no level shifter. The Super Mini can charge a Li-Po on pads underneath; this build does not use that.
 
 ## Electrical
 
 | | |
 | --- | --- |
-| Power | USB-C only, 5 V from the cable. Do not feed the `5V` pin while USB is plugged in; on this board `5V` is VBUS. |
+| Power | USB-C only, 5 V from the cable. Do not feed the `5V` pin while USB is plugged in; on this board `5V` is VBUS, and there is no ideal diode. |
 | Logic | 3.3 V. No pin is 5 V tolerant. |
 | Sensor supply | `VIN` on the module, fed from the Super Mini `3V3` pin. The chip itself wants 2.6–3.5 V (typ. 2.8 V). The breakout has a small regulator and is sold as 2.8–5.5 V in, so 3.3 V is inside both ranges. Feeding it 5 V is unnecessary and puts `XSHUT` / `GPIO1` (often not level-shifted) above the chip's I/O range. |
 | Bus | I²C, 7-bit address `0x29`, 400 kHz. Pull-ups are on the module. ESP32 internal pull-ups stay enabled; in parallel with the module's resistors this is still a normal pull-up for a few centimetres of wire. |
 | `XSHUT`, `GPIO1` | Leave open. `XSHUT` is internally pulled up, so the chip runs. `GPIO1` is the "measurement ready" interrupt and is not used. |
-| Status LED | Onboard blue LED on GPIO8, active-low. The red LED is power-only and is not controllable. |
-| USB | Native USB Serial/JTAG on GPIO18/GPIO19, which are not on the headers. Logs and flashing use the USB-C port. |
+| Status LED | GPIO48. A WS2812 (GRB) and a red LED share the pin, so they cannot be driven separately. ESPHome exposes it as a light, off by default. It is not a `status_led` GPIO. |
+| USB | Native USB Serial/JTAG on GPIO19 (D−) and GPIO20 (D+), which are not on the headers. Logs and flashing use the USB-C port. |
+| Flash / PSRAM | ESP32-S3FH4R2 is 4 MB flash and 2 MB quad PSRAM, both in the package. The config sets `flash_size: 4MB`, `flash_mode: qio`, `psram: mode: quad`, and `board_build.arduino.memory_type: qio_qspi`. Octal (OPI) PSRAM boot-loops this chip. |
 
 ### Pins that must stay free
 
-ESP32-C3 strapping pins are GPIO2, GPIO8, and GPIO9 (Espressif datasheet). GPIO9 low at reset enters the ROM download bootloader; the BOOT button shorts it to ground. GPIO8 also drives the blue LED. GPIO2 should not be pulled down at reset. I²C is on GPIO6 (SDA) and GPIO7 (SCL), which are not strapping pins. GPIO20/GPIO21 (UART0) are left free so boot messages are not loaded down. Full map: [wiring](wiring.md).
+ESP32-S3 strapping pins are GPIO0, GPIO3, GPIO45, and GPIO46 (Espressif datasheet, strapping section). GPIO0 is the BOOT button and is not broken out. GPIO3 is on the TX edge of the header; leave it open. GPIO45 and GPIO46 are bottom pads; GPIO45 must stay low at reset (VDD_SPI), and GPIO46 must stay low or floating. GPIO19 and GPIO20 are USB D− and D+ and are not broken out.
+
+I²C is GPIO8 (SDA) and GPIO9 (SCL). Those are the Arduino defaults on this module, they are on the header, and they are not strapping pins. Full map: [wiring](wiring.md).
 
 ## How a reading becomes a fill level
 
@@ -54,7 +58,8 @@ Numbers below are from the VL53L0X datasheet (DS11555 Rev 6) unless noted. They 
 | --- | --- | --- |
 | Field of view | 25° (12.5° half-angle) | DS11555 §6.1 |
 | Wavelength | 940 nm | DS11555 |
-| Package | 4.40 × 2.40 × 1.00 mm | DS11555 |
+| Package on the datasheet | 4.40 × 2.40 × 1.00 mm | DS11555 |
+| Can on this module | 5.25 × 3.25 mm | Measured. Larger than the datasheet outline; the height was not remeasured, so the model still uses 1.00 mm |
 | Indoor range, white 88% target, 33 ms | typical 200 cm+, minimum 120 cm | DS11555 Table 12, long-range profile for the "200 cm+" figure |
 | Indoor range, gray 17% target, 33 ms | typical 80 cm, minimum 70 cm | DS11555 Table 12 |
 | Standard deviation, white, 120 cm, indoor | 4% at 33 ms, 3% at 66 ms | DS11555 §6.3 |
@@ -67,7 +72,7 @@ What that means in a hopper:
 - **Kibble is a bad target.** It is dark, curved, and does not fill the cone with one flat surface. Expect something closer to the gray-target range than the white-target range, and expect the number to jump by several millimetres as pieces settle. Dark kibble can return "no target" before the datasheet's gray-target distance. The firmware enables the VL53L0X long-range profile for that reason. If the full (near) reading is noisy, set `long_range: false`.
 - **The spot is wide.** Diameter ≈ `2 × distance × tan(12.5°)`. At 200 mm the spot is about 90 mm across; at 300 mm about 130 mm. A narrow hopper puts the wall in the cone, and the wall then wins over the kibble. Mount the sensor over the middle of the hopper, not over a corner.
 - **Keep it square.** The case aims the sensor straight down. Tilting it walks the spot onto a wall.
-- **Near distances are the sloppy ones.** A full hopper piles kibble against the snout. The snout tip, with the default 3 mm lid and 3.2 mm protrusion, is about 8 mm from the optical face, which is inside the unreliable region below ~30 mm. Treat "100%" as "closer than `full_mm`", not as a precise volume. The empty end of the scale is the one this sensor is good at, and that is the alert that matters.
+- **Near distances are the sloppy ones.** A full hopper piles kibble against the snout. The optical face is 2 mm above the lid face and the pipe is 10 mm below that face, so the pipe tip is 12 mm from the window. That is inside the unreliable region below ~30 mm. Treat "100%" as "closer than `full_mm`", not as a precise volume. The empty end of the scale is the one this sensor is good at, and that is the alert that matters.
 - **No cover glass.** The aperture is open. A random window in front of a VL53L0X adds crosstalk and a range bias (ST application note AN4907). An open hole avoids that, and it avoids a plastic that may not pass 940 nm. Dust will land on the can. Wipe it when the empty reading drifts. Do not tape the hole shut.
 - **A cat in the hopper** looks like a sudden "full". The 45 s debounce is the filter for that. If your cat lingers, raise `delayed_on`.
 - **Out of range is reported as empty**, after the filters and the debounce. That is the fail-safe: a hopper deeper than the sensor can see, or a sensor caked in dust, raises the same alert as an empty hopper.
@@ -76,7 +81,7 @@ The firmware samples every 5 s, takes a 5-sample median, then a 3-sample moving 
 
 ## Calibration
 
-Do this with the case snapped into the lid you will actually use. The number you store includes the snout, the lid, and the aim. A bench measurement will not match.
+Do this with the case in the lid you will actually use. The number you store includes the snout, the lid, and the aim. A bench measurement will not match.
 
 1. Empty the hopper. Close the lid. Read `sensor.cat_hopper_distance` (millimetres).
 2. Set the **Empty distance** number to that reading.
@@ -91,17 +96,17 @@ If the empty hopper reads unavailable rather than a large distance, the bottom i
 
 The board is powered only from USB-C. There is no sleep schedule: it stays on Wi-Fi and ranges every 5 s.
 
-Chip currents, not board currents:
+Chip currents, not board currents. The S3 datasheet's Wi-Fi table was measured on parts without in-package PSRAM; an FH4R2 can draw a little more.
 
 | | | Source |
 | --- | --- | --- |
-| ESP32-C3 Wi-Fi TX, 802.11n HT20 MCS7 @ 18.5 dBm | 276 mA peak | ESP32-C3 datasheet v2.5, §5.6, 3.3 V, 100% duty |
-| ESP32-C3 Wi-Fi TX, 802.11b 1 Mbps @ 21 dBm | 335 mA peak | same table |
-| ESP32-C3 Wi-Fi RX, HT20 | 84 mA | same table |
+| ESP32-S3 Wi-Fi TX, 802.11n HT20 MCS7 @ 18.5 dBm | 283 mA peak | ESP32-S3 datasheet v2.2, Table 5-7, 3.3 V, 100% duty |
+| ESP32-S3 Wi-Fi TX, 802.11b 1 Mbps @ 21 dBm | 340 mA peak | same table |
+| ESP32-S3 Wi-Fi RX, HT20 | 88 mA | same table |
 | VL53L0X active ranging, 33 ms budget | 19 mA average, 40 mA peak | DS11555 §5.4 |
 | VL53L0X hardware standby | 5 µA typical | DS11555 §5.4 |
 
-The Super Mini adds an LDO and a power LED. No vendor publishes a board-level current for that, and this repo does not include a measurement. A USB port rated for 500 mA covers the radio peak plus the sensor peak. Average draw while associated is the radio's mix of receive and modem-sleep, plus a short ranging pulse every 5 s, plus a few milliamps for the power LED. It is not a battery project.
+The Super Mini adds an LDO, a charge LED, and the GPIO48 LEDs. No vendor publishes a board-level current, and this repo does not include a measurement. A USB port rated for 500 mA covers the radio peak plus the sensor peak. Average draw while associated is the radio's mix of receive and modem-sleep, plus a short ranging pulse every 5 s. It is not a battery project.
 
 `wifi: power_save_mode: NONE` keeps the Home Assistant API from dropping off a sleepy radio. That costs a bit of average current and is the right trade on USB.
 
@@ -109,59 +114,84 @@ The Super Mini adds an LDO and a power LED. No vendor publishes a board-level cu
 
 The case is parametric millimetres in [`hardware/cat-hopper-case.scad`](../hardware/cat-hopper-case.scad). These are the numbers it was drawn to.
 
-### Published, and used as nominal
+### Measured on the parts, and used as nominal
 
-| Item | Value | Source |
+| Item | Value | How it is used |
 | --- | --- | --- |
-| Super Mini PCB | 22.52 × 18.0 mm | Vendor "hardware setup" sheet ("22.52x18mm"), repeated by [olerast](https://olerast.com/en/tools/pinout/esp32-c3-supermini) and [Mischianti](https://mischianti.org/esp32-c3-super-mini-high-resolution-pinout-datasheet-and-specs/) |
-| USB-C shell above the PCB | 3.2 mm tall | [ink.parts SuperMini envelope](https://ink.parts/board/ESP32-C3-SuperMini-Generic), `height-above-pcb` |
-| USB-C overhang past the PCB | 0.8 mm on that envelope; about 2 mm in a hands-on writeup, giving a ~24 × 18 mm bounding box | ink.parts `overhang-x-minus`; [sigmdel.ca](https://sigmdel.ca/michel/ha/esp8266/super_mini_esp32c3_en.html) |
-| Listed overall height including USB | about 4.1–4.5 mm | Retail listings (iFuture, Make Electronics, Cricklewood). They do not agree with each other |
-| VL53L0X module outline | 25 × 10.7 mm, about 4 mm thick without the header | [robiz](https://robiz.net/en-gb/vl53l0x) ("25 × 10.7 × 4 mm including ears, without pin header"); also olerast and Nyereka. A device-library page lists the PCB body as 25 × 10.6 |
-| VL53L0X can | 4.40 × 2.40 × 1.00 mm, 25° FoV | DS11555 |
-| Module pin order | VIN, GND, SCL, SDA, GPIO1, XSHUT | [olerast](https://olerast.com/en/tools/pinout/vl53l0x-gy-v2) and the [device library](https://shuzhiyucai.cn/maker/smart-hardware/devices/B-PH-026/). The project brief listed XSHUT before GPIO1. Both pins are left open; follow the silkscreen on the board in your hand |
+| VL53L0X PCB body | 12.75 × 16 mm | 16 mm runs between the short ends (case X). 12.75 mm is the short-end length (case Y) |
+| Mounting tabs | 5 mm wide, on the two short ends | See the interpretation below. Overall length comes out to 25 mm |
+| Tab holes | 3.35 mm, centers 20 mm apart | M3 clearance. Pilots in the floor are 2.50 mm |
+| VL53L0X can | 5.25 × 3.25 mm, center 8.5 mm from the header long edge and 8 mm from a short side | The case is shifted so this chip, not the PCB, is on the pipe axis |
+| Header pocket | 2 mm deep under the pin row | Tails longer than 2 mm have to be trimmed |
+| ESP32-S3 PCB | 23.5 × 18.25 × 1.2 mm | Sits on a 1.8 mm ledge. The board is shifted to y = 2.125 mm, the same center as the sensor body, so the ledge clears the drop-in path on both sides |
+| USB-C overhang | 2 mm past the PCB edge | Sets where the stadium sits in the wall |
+| Chip on the ESP32 | 1 mm thick, and the cover leg is centered 8 mm from the end opposite USB | The 5 mm leg lands there |
 
-### Estimated, and flagged in the OpenSCAD file
+### Tab outline, and the choices that go with the measurements
+
+The 5 mm figure is read as the width of each tab, across the short end, not as how far the tab sticks out. The holes are 20 mm apart and the body is 16 mm along that axis, so each hole center is 2 mm past the body. A rounded end whose diameter is the 5 mm width is a 2.5 mm radius circle on the hole. The tab then sticks out 2 + 2.5 = 4.5 mm, and the board is 25 mm end to end. The neck between the hole and the body, along the centerline, is 2.0 − 3.35/2 = 0.325 mm. That neck is on the module, not a printed wall.
+
+"8 mm from a short side" of a 16 mm body is the center of that axis, so the chip is centered along the length and offset only across the width. The header edge is placed on +Y, the same side as the ESP32's 3V3/GND/GPIO8/GPIO9 edge. Local to the sensor, the chip is 2.125 mm off the body center toward the edge opposite the header, so the body center sits at case y = +2.125 mm and the chip sits at y = 0.
+
+The 5.25 mm side of the can is drawn along X (the 16 mm axis) and the 3.25 mm side along Y. The measurement does not say which way the rectangle lies. `chip_long_along_x = false` swaps the aperture. The window is the package plus 0.50 mm a side: 6.25 × 4.25 mm with the default orientation.
+
+### Still estimated
 
 | Item | Value used | Why it is an estimate |
 | --- | --- | --- |
-| Both PCB thicknesses | 1.6 mm | Standard FR4. The Super Mini height listings (4.1–4.5 mm including a 3.2 mm USB shell) are not consistent with a measured stack-up, so this was not taken from them |
-| Sensor back-side parts | 1.4 mm implied, 2.0 mm of case clearance | 4.0 mm module − 1.6 mm PCB − 1.0 mm can. The clearance is deliberately larger than 1.4 mm |
-| Mounting-hole pitch | 20 mm centre to centre | [botnroll](https://www.botnroll.com/en/infrared/2531-vl53l0x-time-of-flight-distance-sensor.html) says "Center hole dimensions: 20mm" on a 25 × 10.7 mm module. Read here as the distance between the two holes. There is no dimensioned drawing |
-| Mounting-hole diameter | 2.2 mm | Taken from the project brief (M2 / 2.2 mm), not from a drawing. A different VL53L0X module (Adafruit's) measured closer to 2.1 mm; this is not that module |
-| Can centred on the PCB | offset 0, 0 | Photos show it near the middle. The opening is 6.2 × 4.0 mm against a 4.4 × 2.4 mm can, so about ±0.9 mm of shift still clears the package. Set `sensor_chip_dx` / `sensor_chip_dy` if yours is off |
-| USB-C shell, and where it sits | 8.94 × 3.26 mm, centered on the 18 mm edge, bottom of the shell on the PCB top face | Shell size is the USB Type-C receptacle outline. Height above the PCB (3.2 mm) and the lack of a sideways offset are from the [ink.parts envelope](https://ink.parts/board/ESP32-C3-SuperMini-Generic) (`height-above-pcb` 3.2, `overhang-y` 0). Not measured on a board in hand |
-
-The pin-header row spacing sometimes listed as 15.24 mm is not used. Headers are left off so the case can stay thin.
+| VL53L0X PCB thickness | 1.6 mm | Not remeasured. The snaps assume it |
+| VL53L0X can height | 1.00 mm | Datasheet. The footprint was measured; the height was not. It sets where the cone starts |
+| Parts on the back of the sensor | 2.0 mm keepout | Not measured. The ledge is higher than this, and higher than a ~2.4 mm M3 pan head sitting on the tab |
+| USB-C shell outline | 8.94 × 3.26 mm, bottom of the shell on the PCB top, centered on the short edge | The receptacle outline and the usual seating. The 2 mm overhang and the 1.2 mm PCB were measured; this stack was not |
+| USB-C shell length | 7.35 mm along the board | Not measured. A Type-C receptacle with that shell is commonly 7.35 mm, inside the 7.3–7.5 mm range. On-board depth is 7.35 − 2.00 = 5.35 mm. A 7.50 mm shell would move the buttons 0.15 mm toward the antenna |
+| Which side is BOOT | TX edge, −Y | Still the besi silkscreen, not remeasured. RESET is the 5V edge, +Y |
+| Button height | 2.4 mm above the PCB | Not on the footprint. The guide tube stays this far above the PCB, plus a 0.8 mm gap, so a shorter button is still reached by the paperclip |
+| M3 pilot | 2.50 mm | A normal self-tap pilot for M3 in plastic, not a measured hole |
 
 ### Case
 
-One rectangular box. USB-C is on the short side. The sensor is on the floor, chip down, centered on a threaded pipe.
+One rectangular box. USB-C is on the −X side. The pipe axis is the VL53L0X chip.
 
 | | |
 | --- | --- |
-| Body above the lid face | 39.6 × 33.6 × 15.7 mm |
+| Body above the lid face | 36.6 × 38.7 × 15.06 mm |
 | Pipe | 10 mm long, 25 mm crest diameter, 18 mm bore |
-| Walls | 1.8 mm. Board clearance `tol` is 0.30 mm |
-| Sensor seat | 3.0 mm above the lid face. Optical face is 1.0 mm below that (the can height) |
-| ESP32 seat | 9.1 mm above the lid face, so the sensor's back-side parts (2 mm keepout) and a 2.5 mm wire gap sit under it |
+| Walls | 1.8 mm. ESP32 edge clearance `tol` is 0.30 mm (0.15 mm a side) |
+| Sensor seat | 3.0 mm above the lid face. Optical face is 1.0 mm below that (the can height, estimated) |
+| ESP32 ledge | 9.6 mm above the lid face. Under it: 1.6 mm PCB (estimated), 2.0 mm part keepout, 3.0 mm for wires and the screw heads |
 
-The ESP32 shelves stand beside the sensor, at |y| ≥ 9 mm. The sensor PCB only reaches |y| = 5.35 mm, so nothing that holds the ESP32 rises out of the sensor's footprint or crosses the optical path. Both boards run the same way: long axis across the case, USB toward the opening.
+The optical window is 6.25 × 4.25 mm at the can and opens at 15°, which is the 12.5° field-of-view half-angle plus 2.5°. Over the 10 mm pipe plus the floor, that cone's corner sits on a circle of radius 8.18 mm. The bore is 18 mm across (radius 9 mm), so the cone clears the wall by about 0.8 mm. The thread root is 22.83 mm across, which still leaves about 2.4 mm of wall outside the bore. The round bore stops at the lid face. Carrying an 18 mm cylinder up into the floor would meet the header pocket, because the pin row is inside that radius. The cone through the floor is much smaller, so the top of the pipe has a ledge around the window.
 
-The optical window is 6.2 × 4.0 mm at the can (the package is 4.40 × 2.40 mm) and opens at 15°, which is the 12.5° field-of-view half-angle plus 2.5°. Over the 10 mm pipe plus the floor, that cone's corner sits on a circle of radius 8.08 mm. The bore is 18 mm across (radius 9 mm), so the cone clears the wall by about 0.9 mm. A 25 mm outside diameter is enough: the thread root is 22.83 mm across, which still leaves about 2.4 mm of wall outside an 18 mm bore. The exported STL was ray-checked: the axis is open from the pipe tip up through the can pocket, and the pocket is the 6.2 mm window right up to the PCB seat.
+The header pocket is 14 mm long and 3.4 mm in from the header edge, 2 mm deep, so 1 mm of floor remains under the pins. It does not meet the 6.25 × 4.25 mm window. The M3 pilots are at a radius of 10.22 mm from the pipe axis and stop at z = 1.0 mm. A pilot drilled down into the pipe would break into the bore; these do not.
+
+### How the boards are held
+
+Sensor: two snaps on the long edge opposite the header, plus an M3 self-tapper through each 3.35 mm tab hole into a 2.50 mm pilot. The snaps hold the board while the screws go in. The screws are the clamp.
+
+ESP32: a ledge, not a floor. The sensor has to go in first, from the top, so the middle of the frame is open. The ESP32 is centered at y = 2.125 mm, the same center as the sensor body. Each of its long edges then hangs 2.75 mm past the 12.75 mm sensor. The ledge uses 1.8 mm of that (`esp_lip`) and leaves 0.95 mm so the board can pass. The opening between the ledges runs from y = −5.2 mm to y = 9.45 mm (14.65 mm). In X it is the whole cavity, from the USB wall to the far wall, which clears the 25 mm tab-to-tab length with 5.5 mm to spare on the USB side and 2.5 mm on the antenna side. Both M3 screws (x = ±10 mm, y = 2.125 mm) are in that opening.
+
+The ledge is 1.4 mm thick where it is flat, and the 1.8 mm it sticks out past the rail under it is a 45° chamfer, so the overhang prints with the pipe on the bed and no supports. A 1.1 mm wall, only as tall as the 1.2 mm PCB, stands 0.15 mm outside each long edge and keeps the board from sliding sideways. The USB end has no wall and no crossbar. A crossbar there would have to bridge the 14.65 mm opening, and a printable chamfer under a span that wide would fill the hole the sensor uses.
+
+The rear stop is two blocks at the antenna corners, not a wall across the opening. The sensor tabs reach x = 12.5 mm and the ESP32 ends at x = 5.55 mm, so a full-width wall at the antenna edge would stop the sensor on the way in. Each block bears on 1.8 mm of the antenna edge. The face is at x = 5.80 mm, 0.25 mm behind the PCB (`esp_rear_gap`). Pushing a plug in slides the board that far and then the case takes the load.
+
+Wires are soldered after the sensor is screwed down and before the ESP32 is set on the ledge. They loop in the open middle. There is no floor and no wire slot under the ESP32.
+
+The cover stops the board popping up with one leg. It is 5 mm in diameter, centered on the chip, 8 mm from the antenna edge (case x = −2.45 mm, y = 2.125 mm, the ESP32 centerline). The leg is 3.61 mm long. `chip_leg_gap` is −0.35 mm, so the end is 0.35 mm past the 1 mm chip top and the cover screws press the module down. That is 0.5 mm longer than the earlier leg, which stopped 0.15 mm short of the chip.
+
+Cover screws: four M2.5 × 8 mm self-tapping pan heads into corner bosses at (± the USB and antenna ends, |y| = 12.8 mm). Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore.
 
 ### USB-C opening
 
-The through-hole is a stadium (obround): straight section with semicircular ends, 9.44 mm wide and 3.76 mm tall. That is the 8.94 × 3.26 mm shell plus 0.50 mm (`usb_extra`), 0.25 mm a side. A second, larger stadium (about 11.2 × 5.4 mm) is only the outer 0.85 mm of the wall, so the plug nose has a lead-in. The cable overmold stays outside.
+The through-hole is a stadium, 9.44 mm wide and 3.76 mm tall. That is the 8.94 × 3.26 mm shell plus 0.50 mm (`usb_extra`). A second, larger stadium is only the outer 0.85 mm of the wall, so the plug nose has a lead-in.
 
-Position, relative to the lid face (z = 0) and the case centerline:
+The shell face sits `usb_proud` (0.15 mm) outside the outer wall. With the measured 2 mm overhang and a 1.8 mm wall, the PCB's USB edge is 0.05 mm inside the inner face (x = −17.95 mm).
 
 | | |
 | --- | --- |
-| Lateral | y = 0. The shell is centered on the 18 mm PCB edge (ink.parts records no Y overhang). The board is centered in the case, so the opening is centered on the case too. Each side of an 8.94 mm shell on an 18 mm edge has 4.53 mm of PCB |
-| Height of the opening center | 12.33 mm above the lid face |
-| Above the ESP32 seat | 3.23 mm. The seat is at 9.10 mm. Shell bottom is the PCB top, one board thickness (1.60 mm, estimated) above the seat. Center is half a shell (1.63 mm) above that |
-| Wall in front of the shell | 0.85 mm (`usb_lip`), measured from the inner face. A connector that overhangs the PCB by 0.8 mm (ink.parts) ends about 0.15 mm proud of that lip. One that overhangs by about 2 mm (sigmdel) sticks out by about 1 mm. Both can take a plug |
+| Lateral | y = 2.125 mm. The shell is centered on the ESP32, and the ESP32 is centered on the sensor body rather than on the pipe |
+| Height of the opening center | 12.43 mm above the lid face |
+| Above the ESP32 seat | 2.83 mm. Seat 9.60 mm, plus the 1.20 mm PCB, plus half of the 3.26 mm shell. The opening is 0.25 mm larger than the shell on every side |
+| Wall in front of the shell | The shell crosses the 1.8 mm wall and stands 0.15 mm proud |
 
 ### Thread, nut, and lid
 
@@ -177,33 +207,23 @@ ISO-like 60° profile, single start, generated in the OpenSCAD file (no third-pa
 | Nut thickness | 5 mm |
 | Radial clearance, nut only | 0.25 mm (`thread_clearance`). The pipe crests stay at 25 mm; the nut is the loose part |
 | Lid hole | 25.8 mm (`pipe_od` + `lid_hole_clearance` 0.8 mm) |
-| Maximum lid thickness | 5 mm. The pipe is 10 mm and the nut needs its full 5 mm of thread past the lid. A thinner lid just screws the nut further on |
+| Maximum lid thickness | 5 mm. The pipe is 10 mm and the nut needs its full 5 mm of thread past the lid |
 
 `hardware/stl/test_lid.stl` is an 84 mm plate, `lid_thickness` thick (default 3 mm), with that 25.8 mm hole.
 
-### How the boards are held
-
-Sensor: a snap at each short end of the PCB, plus M2 pilots (1.65 mm, about 2.5 mm deep, stopping above the pipe) on the estimated 20 mm hole pitch. Set `use_sensor_screws = false` to drop the pilots. If a screw misses, measure the pitch, set `sensor_hole_pitch`, and reprint, or use the snaps alone.
-
-ESP32: two snaps on each long edge, on shelves that come off the side walls outside the sensor. The USB-end of those shelves is left open so the wires (GPIO6/7 on one edge, 3V3 and GND on the other, both near the USB end) can come up from the 2.5 mm gap under the board.
-
-A rear stop takes the force of plugging in the cable. Two ribs run from the wall opposite the USB opening to the antenna edge of the ESP32. With the defaults the PCB's rear edge is at x = 4.72 mm (case center is 0, USB edge of the PCB is at −17.80 mm) and the stop face is 0.25 mm behind it (`esp_rear_gap`). Pushing a plug in slides the board that 0.25 mm and then the case takes the load, not the snaps. Each rib only touches the outer part of that short edge, from |y| = 6.75 mm to 7.9 mm: outside the sensor (which ends at 5.35 mm) and 1.1 mm in from the long-edge pads, so it does not cover castellations. It rises only to the top of the PCB plus 0.25 mm, so it meets the edge of the board and not the ceramic antenna, which sits on the component face near the middle of that edge. BOOT and RESET are on the component face nearer the USB end, not on this edge. A 45° ramp on the USB side of each rib lets the board drop in from above; the ramp is the top of the rib, so it prints without supports with the pipe on the bed. The ribs stand on the floor only where |y| ≥ 6.75 mm, clear of the bore.
-
-The cover has two short ribs over those same rear corners. They stop `cover_press_gap` (0.20 mm) above the PCB, so they keep the board from lifting without clamping it.
-
-Cover screws: four M2.5 × 8 mm self-tapping pan heads into corner bosses. Pilot 2.05 mm, boss 6.4 mm across, 7 mm of thread. The cover has 2.8 mm clearance holes and a 5.2 × 2.2 mm counterbore. A 1.4 mm lip locates the cover. It does not snap.
-
 ### Paperclip access to BOOT and RESET
 
-The cover has a 1.35 mm hole (`clip_d`, for a standard paperclip wire of about 0.8–1.0 mm) over each button, with a guide tube molded on the inside. The tube ends `button_gap` (0.80 mm) above the actuator, so screwing the cover down does not hold the button in. With the estimated 2.4 mm actuator the tube is 1.8 mm long. The cover prints plate-down, tubes upward, so the tubes need no supports. B and R are engraved on the outside face.
+The cover has a 1.35 mm hole (`clip_d`) over each button, with a short guide tube on the inside. The tube ends `button_gap` (0.80 mm) above the actuator. With the estimated 2.4 mm actuator the tube is about 1.1 mm long. The cover prints plate-down, tubes and legs upward. B and R are engraved on the outside face.
 
-There is no dimensioned drawing of the button centers. The positions below are estimated from photographs of the common Super Mini (USB at one short edge, component side up) and from the olerast pinout, which places the BOOT button on GPIO9. They are parameters. Expect to nudge them by a millimetre or two once you have the board; clones are not identical. Tolerance versus a real board is about ±1.5 mm.
+The buttons were measured on the board: one on each side of the USB-C shell, centered on that side's edge, about 3 mm behind the shell's inner end. The shell is 8.94 mm wide, so the edges are 4.47 mm either side of the connector center. The connector center is the ESP32 centerline, case y = 2.125 mm. The shell sticks out 2 mm. Its length is taken as 7.35 mm, so 5.35 mm of it sits on the PCB and the buttons are 8.35 mm from the PCB's USB edge. Case x of both holes is −17.95 + 8.35 = −9.60 mm.
 
-Case frame: USB edge of the PCB at x = −17.80 mm, antenna toward +x. +Y is the long edge that carries 5V, GND, 3V3 and GPIO0–4, which is on your right when the USB connector faces you and you look at the parts.
+The cover is drawn in case coordinates and then mirrored in Y. Turning it over about the case X axis mirrors Y again, so the holes, the chip leg, the screw holes and the USB notch all land back on those case coordinates. The notch is centered on y = 2.125, the same line as the USB opening and as the midpoint of the two holes. OpenSCAD checks that midpoint on every render.
 
-| Button | From the USB edge of the PCB | Case Y | Why this guess |
-| --- | --- | --- | --- |
-| BOOT | 13.5 mm (`boot_from_usb`) | −4.8 mm (`boot_y`) | On the GPIO9 side, past the USB shell, beside the module rather than on it |
-| RESET | 10.0 mm (`rst_from_usb`) | +4.8 mm (`rst_y`) | Nearer the USB connector, on the 5V side, beside the shell rather than under it |
+The guide tube is 3.15 mm across. Its nearest point is 1.4 mm clear of the back of the shell and about 4.4 mm clear of the 5 mm chip leg.
 
-The guide tubes are 3.15 mm outside diameter, so at these centers they clear the USB shell (about 8.94 mm wide and roughly 6–7 mm onto the PCB, both of those figures estimated), the rear stop, and the 5 mm ESP32-C3 package if it sits near the middle of the board. `button_h` (2.4 mm) is the guessed height of a 3×4×2.5 mm tact switch and is not from a drawing. If a tube lands on the button, increase `button_h` or `button_gap`.
+| Button | From the USB edge of the PCB | Board Y | Case Y | Side |
+| --- | --- | --- | --- | --- |
+| BOOT | 8.35 mm | −4.47 mm | −2.345 mm | TX edge. Which side is BOOT is still the besi silkscreen |
+| RESET | 8.35 mm | +4.47 mm | +6.595 mm | 5V edge |
+
+`button_h` (2.4 mm) is still a guess. If a tube lands on the button, increase `button_h` or `button_gap`.
